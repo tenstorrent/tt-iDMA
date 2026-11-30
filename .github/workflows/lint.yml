@@ -19,25 +19,42 @@ jobs:
     steps:
     -
       name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
     -
       name: Check license
-      uses: pulp-platform/pulp-actions/lint-license@v2
+      uses: pulp-platform/pulp-actions/lint-license@v2.5.0
       with:
         license: |
-          Copyright (\d{4}(-\d{4})?\s)?(ETH Zurich and University of Bologna|lowRISC contributors).
+          Copyright (\d{4}(-\d{4})?\s)?.+
           (Solderpad Hardware License, Version 0.51|Licensed under the Apache License, Version 2.0), see LICENSE for details.
           SPDX-License-Identifier: (SHL-0.51|Apache-2.0)
         # Exclude generated headers (no license checker support for optional lines)
         exclude_paths: |
           target/sim/vsim/wave/tpl/*.do.tpl
 
+  # lint-sv is -diff scoped; this one checks all of src/
+  lint-sv-tree:
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v5
+      -
+        name: Install Verible
+        uses: chipsalliance/verible-actions-common/install-verible@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          verible_version: "v0.0-3318-g8d254167"
+      -
+        name: Lint all of src
+        run: make idma_lint_sv
+
   lint-sv:
     runs-on: ubuntu-latest
     steps:
     -
       name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
     -
       name: Run Verible
       uses: chipsalliance/verible-linter-action@main
@@ -48,56 +65,32 @@ jobs:
         fail_on_error: true
         reviewdog_reporter: github-check
 
-#  lint-cxx:
-#    runs-on: ubuntu-latest
-#    steps:
-#    -
-#      name: Checkout
-#      uses: actions/checkout@v3
-#    -
-#      name: Run Clang-format
-#      uses: DoozyX/clang-format-lint-action@v0.14
-#      with:
-#        extensions: 'c,h,cpp'
-#        clangFormatVersion: 14
-#        style: >
-#          {
-#          IndentWidth: 4,
-#          ColumnLimit: 100,
-#          AlignEscapedNewlines: DontAlign,
-#          SortIncludes: false,
-#          AllowShortFunctionsOnASingleLine: None,
-#          AllowShortIfStatementsOnASingleLine: true,
-#          AllowShortLoopsOnASingleLine: true
-#          }
-
   lint-python:
     runs-on: ubuntu-latest
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       -
         name: Install Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: 3.9
       -
         name: Lint Python
-        uses: py-actions/flake8@v2
-        with:
-          max-line-length: "100"
-          ignore: E128
+        run: |
+          pip install flake8
+          flake8 --max-line-length 100 --extend-ignore E128 .
 
   lint-yaml:
     runs-on: ubuntu-latest
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       -
         name: Install Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: 3.9
       -
@@ -107,44 +100,17 @@ jobs:
           file_or_dir: Bender.yml src/db/*.yml
           config_file: .github/yamllint-conf.yml
 
-  lint-commit:
-    runs-on: ubuntu-latest
-    steps:
-      -
-        uses: actions/checkout@v4
-        if: ${{ github.event_name == 'push' }}
-      -
-        uses: actions/checkout@v4
-        if: ${{ github.event_name == 'pull_request' }}
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      -
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.9'
-          cache: 'pip'
-      -
-        name: Python Requirements
-        run: python3 -m pip install -r requirements.txt
-      -
-        name: Lint commits
-        run: python3 util/lint-commits.py HEAD
-
   lint-author:
     runs-on: ubuntu-latest
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       -
-        name: Install Python
-        uses: actions/setup-python@v5
+        name: Install uv
+        uses: astral-sh/setup-uv@v7
         with:
-            python-version: '3.9'
-            cache: 'pip'
-      -
-        name: Python Requirements
-        run: pip install -r requirements.txt
+            enable-cache: true
       -
         name: Lint authors
-        run: python3 util/lint-authors.py .github/authors-cfg.yaml
+        run: uv run --locked python3 util/lint-authors.py .github/authors-cfg.yaml

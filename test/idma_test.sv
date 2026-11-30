@@ -50,16 +50,18 @@ package idma_test;
         addr_t                  err_addr    [$];
         logic                   err_is_read [$];
         idma_pkg::idma_eh_req_t err_action  [$];
+        bit                     err_handled [$];
 
         // format string for pretty printing
-        string format = "\n-----------------------------------------------\
-                        \niDMA %1dD job:\n num_bytes:      %d\
-                        \n src:           %s\n dst:           %s\
-                        \n src_protocol:   %s%d\n dst_protocol:   %s%d\
-                        \n max_src_len:  %s%d\n max_dst_len:  %s%d\
-                        \n aw_decoupled:   %s%b\n rw_decoupled:   %s%b\
-                        \n id:             %s%d \n%s errors:\n%s\
-                        \n-----------------------------------------------";
+        string format = {
+            "\n-----------------------------------------------",
+            "                        \niDMA %1dD job:\n num_bytes:      %d",
+            "                        \n src:           %s\n dst:           %s",
+            "                        \n src_protocol:   %s%d\n dst_protocol:   %s%d",
+            "                        \n max_src_len:  %s%d\n max_dst_len:  %s%d",
+            "                        \n aw_decoupled:   %s%b\n rw_decoupled:   %s%b",
+            "                        \n id:             %s%d \n%s errors:\n%s",
+            "                        \n-----------------------------------------------"};
 
         // constructor: create an empty job
         function new ();
@@ -77,6 +79,7 @@ package idma_test;
             err_addr     = {};
             err_is_read  = {};
             err_action   = {};
+            err_handled  = {};
         endfunction
 
         // helper function: nicely format a hex output
@@ -85,7 +88,7 @@ package idma_test;
             string res = "0x";
             int now = 1;
             foreach (num[i]) begin
-                res = {res, num[i]};
+                res = {res, string'(num[i])};
                 if (now % 4 == 0 & now != 0 & now != num.len())
                     res = {res, "_"};
                 now++;
@@ -108,8 +111,10 @@ package idma_test;
             for (int d = 0; d < NumDim-1; d++) begin
                 res = {res, $sformatf(" Dimension %2d: \n", d+2)};
                 res = {res, $sformatf("  reps:          %d", n_dims[d].reps), "\n"};
-                res = {res, $sformatf("  src stride:   %s", format_hex(n_dims[d].src_strides)), "\n"};
-                res = {res, $sformatf("  dst stride:   %s", format_hex(n_dims[d].dst_strides)), "\n"};
+                res = {res, $sformatf("  src stride:   %s",
+                                      format_hex(n_dims[d].src_strides)), "\n"};
+                res = {res, $sformatf("  dst stride:   %s",
+                                      format_hex(n_dims[d].dst_strides)), "\n"};
             end
             return res;
         endfunction
@@ -407,8 +412,7 @@ package idma_test;
                                  write_action, last_w_err_len);
                 end
 
-                // how error is handled
-                // no error
+                // how error is handled no error
                 if (!aborted & !read_error & !write_error) begin
                     temp = read_byte(src_ptr, src_protocol);
                     write_byte(temp, dst_ptr, dst_protocol);
@@ -436,17 +440,6 @@ package idma_test;
                         aborted = 1;
                         temp = 'x;
                     end
-                    // // replay (not implemented in hardware )
-                    // if (read_error && read_action === idma_pkg::REPLAY) begin
-                    //     temp = read_byte(src_ptr);
-                    //     if (ModelOutput)
-                    //         $display("Eventually read  %h from 0x%h", temp, src_ptr);
-                    // end
-                    // if (write_error && write_action === idma_pkg::REPLAY) begin
-                    //     if (ModelOutput)
-                    //         $display("Eventually write %h to   0x%h", temp, dst_ptr);
-                    // end
-                    // aborted
                     if (aborted) begin
                         if (ModelOutput) begin
                             $display("Omitted read  from 0x%h", src_ptr);
@@ -466,8 +459,9 @@ package idma_test;
                     // abort all further transfers
                     aborted = 1;
                     if (ModelOutput)
-                        $display("Aborting all further elements of this \
-                                  transfer due to write error");
+                        $display({"Aborting all further elements of this ",
+                                  "                                  ",
+                                  "transfer due to write error"});
                 end
 
                 // read abort logic
@@ -476,8 +470,9 @@ package idma_test;
                     // abort all further transfers
                     aborted = 1;
                     if (ModelOutput)
-                        $display("Aborting all further elements of this \
-                                  transfer due to read  error");
+                        $display({"Aborting all further elements of this ",
+                                  "                                  ",
+                                  "transfer due to read  error"});
                 end
 
                 // debug print tail
@@ -538,8 +533,7 @@ package idma_test;
                 end
             end
 
-            // decompose
-            // at least one dimension must be active
+            // decompose at least one dimension must be active
             if (active != '0) begin
                 // while not done
                 while (!done) begin
@@ -577,8 +571,7 @@ package idma_test;
                                 done = 1;
                         // the higher dimensions
                         end else if(active[d]) begin
-                            // if the counter below is 0: decrement and reset lower counter
-                            // and add stride
+                            // when the lower counter hits 0: reset it and add the stride
                             if (counters[d-1] == '0) begin
                                 counters[d]  = counters[d] - 1;
                                 counters[d-1] = nd_job.n_dims[d-1].reps;
@@ -687,14 +680,22 @@ package idma_test;
             input logic [2:0] dst_max_llen,
             input logic       src_reduce_len,
             input logic       dst_reduce_len,
-            input id_t        id
+            input id_t        id,
+            input idma_pkg::multihead_t src_head = '0,
+            input idma_pkg::multihead_t dst_head = '0,
+            input logic       transpose_en = 1'b0,
+            input logic [1:0] transp_mode  = '0,
+            input logic [11:0] tensor_m    = '0,
+            input logic [11:0] tensor_n    = '0
         );
             idma.req.length                 <= #TA length;
             idma.req.src_addr               <= #TA src_addr;
-            idma.req.src_addr               <= #TA src_addr;
             idma.req.dst_addr               <= #TA dst_addr;
+            idma.req.scale_addr             <= #TA '0;
             idma.req.opt.src_protocol       <= #TA src_protocol;
             idma.req.opt.dst_protocol       <= #TA dst_protocol;
+            idma.req.opt.src_head           <= #TA src_head;
+            idma.req.opt.dst_head           <= #TA dst_head;
             idma.req.opt.axi_id             <= #TA id;
             idma.req.opt.beo.decouple_aw    <= #TA decouple_aw;
             idma.req.opt.beo.decouple_rw    <= #TA decouple_rw;
@@ -702,6 +703,13 @@ package idma_test;
             idma.req.opt.beo.dst_max_llen   <= #TA dst_max_llen;
             idma.req.opt.beo.src_reduce_len <= #TA src_reduce_len;
             idma.req.opt.beo.dst_reduce_len <= #TA dst_reduce_len;
+            idma.req.opt.compute.enable              <= #TA transpose_en;
+            idma.req.opt.compute.op                  <= #TA transpose_en
+                                                           ? idma_pkg::COMPUTE_TRANSPOSE
+                                                           : idma_pkg::COMPUTE_NONE;
+            idma.req.opt.compute.params.transpose.mode     <= #TA transp_mode;
+            idma.req.opt.compute.params.transpose.tensor_m <= #TA tensor_m;
+            idma.req.opt.compute.params.transpose.tensor_n <= #TA tensor_n;
             idma.req_valid                  <= #TA 1;
             cycle_start();
             while (idma.req_ready != 1) begin cycle_end(); cycle_start(); end
@@ -709,8 +717,11 @@ package idma_test;
             idma.req.length                 <= #TA '0;
             idma.req.src_addr               <= #TA '0;
             idma.req.dst_addr               <= #TA '0;
+            idma.req.opt.src_protocol       <= #TA idma_pkg::AXI;
+            idma.req.opt.dst_protocol       <= #TA idma_pkg::AXI;
+            idma.req.opt.src_head           <= #TA '0;
+            idma.req.opt.dst_head           <= #TA '0;
             idma.req.opt.axi_id             <= #TA '0;
-            idma.req.opt.dst.prot           <= #TA '0;
             idma.req.opt.beo.decouple_aw    <= #TA '0;
             idma.req.opt.beo.decouple_rw    <= #TA '0;
             idma.req.opt.beo.src_max_llen   <= #TA '0;
@@ -860,8 +871,11 @@ package idma_test;
             nd_idma.req.burst_req.length                 <= #TA length;
             nd_idma.req.burst_req.src_addr               <= #TA src_addr;
             nd_idma.req.burst_req.dst_addr               <= #TA dst_addr;
+            nd_idma.req.burst_req.scale_addr             <= #TA '0;
             nd_idma.req.burst_req.opt.src_protocol       <= #TA src_protocol;
             nd_idma.req.burst_req.opt.dst_protocol       <= #TA dst_protocol;
+            nd_idma.req.burst_req.opt.src_head           <= #TA '0;
+            nd_idma.req.burst_req.opt.dst_head           <= #TA '0;
             nd_idma.req.burst_req.opt.beo.decouple_aw    <= #TA decouple_aw;
             nd_idma.req.burst_req.opt.beo.decouple_rw    <= #TA decouple_rw;
             nd_idma.req.burst_req.opt.beo.src_max_llen   <= #TA src_max_llen;
@@ -877,6 +891,10 @@ package idma_test;
             nd_idma.req.burst_req.length                 <= #TA '0;
             nd_idma.req.burst_req.src_addr               <= #TA '0;
             nd_idma.req.burst_req.dst_addr               <= #TA '0;
+            nd_idma.req.burst_req.opt.src_protocol       <= #TA idma_pkg::AXI;
+            nd_idma.req.burst_req.opt.dst_protocol       <= #TA idma_pkg::AXI;
+            nd_idma.req.burst_req.opt.src_head           <= #TA '0;
+            nd_idma.req.burst_req.opt.dst_head           <= #TA '0;
             nd_idma.req.burst_req.opt.beo.decouple_aw    <= #TA '0;
             nd_idma.req.burst_req.opt.beo.decouple_rw    <= #TA '0;
             nd_idma.req.burst_req.opt.beo.src_max_llen   <= #TA '0;

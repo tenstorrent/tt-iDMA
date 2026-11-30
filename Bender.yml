@@ -14,12 +14,12 @@ package:
     - "Axel Vanoni <axvanoni@ethz.ch>"
 
 dependencies:
-  axi:                 { git: "https://github.com/pulp-platform/axi.git",                 version: 0.39.1 }
-  axi_stream:          { git: "https://github.com/pulp-platform/axi_stream.git",          version: 0.1.1  }
-  common_cells:        { git: "https://github.com/pulp-platform/common_cells.git",        version: 1.33.0 }
-  common_verification: { git: "https://github.com/pulp-platform/common_verification.git", version: 0.2.3  }
-  register_interface:  { git: "https://github.com/pulp-platform/register_interface.git",  version: 0.4.3  }
-  obi:                 { git: "https://github.com/pulp-platform/obi.git",                 version: 0.1.2  }
+  axi:                 { git: "https://github.com/pulp-platform/axi.git",                 rev: 0ccc838fe06aeeb857eb83c6be9a915c4bf99566 }
+  axi_stream:          { git: "https://github.com/pulp-platform/axi_stream.git",          rev: ce1547861f99ab3d8834d04aa36d2d4184a28df7 }
+  common_cells:        { git: "https://github.com/pulp-platform/common_cells.git",        version: 2.0.0-beta.3 }
+  common_verification: { git: "https://github.com/pulp-platform/common_verification.git", version: 0.2.5  }
+  apb:                 { git: "https://github.com/pulp-platform/apb.git",                 rev: 6ae8bf8d5eab5dc70d032231c01ab95e1c5774b9 }
+  obi:                 { git: "https://github.com/pulp-platform/obi.git",                 rev: b69af4aa00630efd14b1c5cbf9bac977f23ce840 }
 
 export_include_dirs:
   - src/include
@@ -34,6 +34,7 @@ sources:
     files:
       # Level 0
       - src/idma_pkg.sv
+      - src/idma_float_pkg.sv
       # Level 1
       - src/backend/idma_axil_read.sv
       - src/backend/idma_axil_write.sv
@@ -43,6 +44,10 @@ sources:
       - src/backend/idma_axis_write.sv
       - src/backend/idma_channel_coupler.sv
       - src/backend/idma_dataflow_element.sv
+      - src/backend/idma_otf_transpose.sv
+      - src/backend/idma_otf_mxquant.sv
+      - src/backend/idma_otf_mxdequant.sv
+      - src/backend/idma_otf_compute.sv
       - src/backend/idma_error_handler.sv
       - src/backend/idma_init_read.sv
       - src/backend/idma_init_write.sv
@@ -53,7 +58,6 @@ sources:
       - src/backend/idma_tilelink_read.sv
       - src/backend/idma_tilelink_write.sv
 
-  # Generated content
   - target: rtl
     files:
       - target/rtl/idma_generated.sv
@@ -66,12 +70,15 @@ sources:
       - src/midend/idma_mp_split_midend.sv
       - src/midend/idma_nd_midend.sv
       - src/midend/idma_rt_midend.sv
+      - src/midend/idma_transpose_midend.sv
+      - src/midend/idma_transpose_req_replay.sv
 
-  # RISC-V opcode package for ooc use of inst64
+  # RISC-V opcode and DMOPC decode packages for ooc use of inst64
   - target: all(rtl,snitch_cluster)
     files:
       # Level 0
       - src/frontend/inst64/idma_inst64_snitch_pkg.sv
+      - src/frontend/inst64/idma_inst64_compute_pkg.sv
 
   # Frontends
   - target: rtl
@@ -113,13 +120,18 @@ sources:
       # Level 0
       - test/idma_intf.sv
       - test/idma_test.sv
+      - test/idma_mx_axi_mon.sv
       # Level 1
       - test/frontend/tb_idma_desc64_top.sv
       - test/frontend/tb_idma_desc64_bench.sv
+      - test/frontend/tb_idma_reg_frontend.sv
       - test/future/idma_tb_per2axi.sv
       - test/future/TLToAXI4.v
       - test/midend/tb_idma_nd_midend.sv
+      - test/midend/tb_idma_nd_midend_b2b.sv
+      - test/midend/tb_idma_nd_midend_zero.sv
       - test/midend/tb_idma_rt_midend.sv
+      - test/midend/tb_idma_transpose_midend.sv
       # Level 2
       - test/future/idma_obi2axi_bridge.sv
       - test/future/idma_tilelink2axi_bridge.sv
@@ -128,3 +140,39 @@ sources:
   - target: idma_test
     files:
       - target/rtl/tb_idma_generated.sv
+      - test/tb_idma_otf_transpose.sv
+      - test/tb_idma_transpose_nd.sv
+      - test/tb_idma_transpose_obi.sv
+      - test/tb_idma_transpose_b2b.sv
+      - test/tb_idma_transpose_tiles.sv
+      - test/tb_idma_mxquant.sv
+      - test/tb_idma_mxroundtrip.sv
+      - test/tb_idma_mxplanar.sv
+      - test/tb_idma_mxnd.sv
+      - test/tb_idma_mx_obi.sv
+      - test/tb_idma_mxrand.sv
+      - test/tb_idma_mxneg.sv
+      - test/tb_idma_mxperf.sv
+      - test/tb_idma_mxclear.sv
+
+  # Tightly-coupled inst64 frontend testbenches (needs the snitch_cluster-gated RTL)
+  - target: all(idma_test, snitch_cluster)
+    files:
+      # Level 0
+      - test/frontend/idma_inst64_tb_pkg.sv
+      # Level 1
+      - test/frontend/idma_inst64_drv_if.sv
+      # Level 2
+      - test/frontend/idma_inst64_base.sv
+      # Level 3
+      - test/frontend/tb_idma_inst64_axi_copy.sv
+      - test/frontend/tb_idma_inst64_alias_copy.sv
+      - test/frontend/tb_idma_inst64_tcdm_copy.sv
+      - test/frontend/tb_idma_inst64_compute.sv
+      - test/frontend/tb_idma_inst64_txid.sv
+
+  # Multi-head directed backend testbenches
+  - target: multihead
+    files:
+      - test/tb_idma_backend_multihead.sv
+      - test/tb_idma_backend_multihead_rw.sv
