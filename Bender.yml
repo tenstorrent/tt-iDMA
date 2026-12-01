@@ -14,7 +14,7 @@ package:
     - "Axel Vanoni <axvanoni@ethz.ch>"
 
 dependencies:
-  axi:                 { git: "https://github.com/tenstorrent/tt-axi.git",               rev: 63b96c39c174b572d497a8c937f2d194be4895af }
+  axi:                 { git: "https://github.com/tenstorrent/tt-axi.git",               rev: fc282a5141fcf546fd8fc01ffdf86ac00de957cf }
   axi_stream:          { git: "https://github.com/pulp-platform/axi_stream.git",          rev: ce1547861f99ab3d8834d04aa36d2d4184a28df7 }
   common_cells:        { git: "https://github.com/tenstorrent/tt-common_cells.git",      rev: 749395d582e61dff4762f7503c2f5aebb46db74b }
   common_verification: { git: "https://github.com/pulp-platform/common_verification.git", version: 0.2.5  }

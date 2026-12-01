@@ -7,7 +7,7 @@ packages:
     dependencies:
     - common_cells
   axi:
-    revision: 63b96c39c174b572d497a8c937f2d194be4895af
+    revision: fc282a5141fcf546fd8fc01ffdf86ac00de957cf
     version: null
     source:
       Git: https://github.com/tenstorrent/tt-axi.git
