@@ -10,6 +10,8 @@
 """ MARIO synth wrapper interaction"""
 from mako.template import Template
 
+from mario.util import compute_eligible
+
 
 def render_synth_wrapper(prot_ids: dict, db: dict, tpl_file: str) -> str:
     """Generate synth wrapper"""
@@ -28,6 +30,10 @@ def render_synth_wrapper(prot_ids: dict, db: dict, tpl_file: str) -> str:
         # single port IPs?
         srp = len(used_read_prots) == 1
         swp = len(used_write_prots) == 1
+
+        # multi-head head ports are emitted only when a protocol has >1 head
+        any_mh = any(n > 1 for n in prot_ids[prot_id]['multihead']['r'].values()) \
+            or any(n > 1 for n in prot_ids[prot_id]['multihead']['w'].values())
 
         # formatting
         for rp in used_read_prots:
@@ -49,7 +55,9 @@ def render_synth_wrapper(prot_ids: dict, db: dict, tpl_file: str) -> str:
             'used_write_protocols': used_write_prots,
             'used_protocols': prot_ids[prot_id]['used'],
             'one_read_port': srp,
-            'one_write_port': swp
+            'one_write_port': swp,
+            'any_mh': any_mh,
+            'compute_eligible': compute_eligible(used_read_prots, used_write_prots, db)
         }
 
         # render

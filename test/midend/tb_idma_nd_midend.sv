@@ -8,7 +8,7 @@
 
 `timescale 1ns/1ns
 `include "axi/typedef.svh"
-`include "idma/tracer.svh"
+`include "idma/tracer_rw_axi.svh"
 `include "idma/typedef.svh"
 
 // Protocol testbench defines
@@ -49,8 +49,7 @@ module tb_idma_nd_midend import idma_pkg::*; #(
     localparam bit ModelOutput   = 1'b0;
     localparam bit PrintFifoInfo = 1'b1;
 
-    // TB parameters
-    // dependent parameters
+    // TB parameters dependent parameters
     localparam int unsigned StrbWidth       = DataWidth / 8;
     localparam int unsigned OffsetWidth     = $clog2(StrbWidth);
 
@@ -332,22 +331,34 @@ module tb_idma_nd_midend import idma_pkg::*; #(
     // TB Monitors
     //--------------------------------------
     // AXI
-    signal_highlighter #(.T(axi_aw_chan_t)) i_aw_hl (.ready_i(axi_rsp.aw_ready), .valid_i(axi_req.aw_valid), .data_i(axi_req.aw));
-    signal_highlighter #(.T(axi_ar_chan_t)) i_ar_hl (.ready_i(axi_rsp.ar_ready), .valid_i(axi_req.ar_valid), .data_i(axi_req.ar));
-    signal_highlighter #(.T(axi_w_chan_t))  i_w_hl  (.ready_i(axi_rsp.w_ready),  .valid_i(axi_req.w_valid),  .data_i(axi_req.w));
-    signal_highlighter #(.T(axi_r_chan_t))  i_r_hl  (.ready_i(axi_req.r_ready),  .valid_i(axi_rsp.r_valid),  .data_i(axi_rsp.r));
-    signal_highlighter #(.T(axi_b_chan_t))  i_b_hl  (.ready_i(axi_req.b_ready),  .valid_i(axi_rsp.b_valid),  .data_i(axi_rsp.b));
+    signal_highlighter #(.T(axi_aw_chan_t)) i_aw_hl (
+      .ready_i(axi_rsp.aw_ready), .valid_i(axi_req.aw_valid), .data_i(axi_req.aw));
+    signal_highlighter #(.T(axi_ar_chan_t)) i_ar_hl (
+      .ready_i(axi_rsp.ar_ready), .valid_i(axi_req.ar_valid), .data_i(axi_req.ar));
+    signal_highlighter #(.T(axi_w_chan_t))  i_w_hl (
+      .ready_i(axi_rsp.w_ready),  .valid_i(axi_req.w_valid),  .data_i(axi_req.w));
+    signal_highlighter #(.T(axi_r_chan_t))  i_r_hl (
+      .ready_i(axi_req.r_ready),  .valid_i(axi_rsp.r_valid),  .data_i(axi_rsp.r));
+    signal_highlighter #(.T(axi_b_chan_t))  i_b_hl (
+      .ready_i(axi_req.b_ready),  .valid_i(axi_rsp.b_valid),  .data_i(axi_rsp.b));
 
     // DMA backend types
-    signal_highlighter #(.T(idma_nd_req_t)) i_nd_req_hl (.ready_i(nd_req_ready),    .valid_i(nd_req_valid),     .data_i(nd_req));
-    signal_highlighter #(.T(idma_rsp_t))    i_nd_rsp_hl (.ready_i(nd_rsp_ready),    .valid_i(nd_rsp_valid),     .data_i(nd_rsp));
-    signal_highlighter #(.T(idma_req_t))    i_req_hl    (.ready_i(burst_req_ready), .valid_i(burst_req_valid),  .data_i(burst_req));
-    signal_highlighter #(.T(idma_rsp_t))    i_rsp_hl    (.ready_i(burst_rsp_ready), .valid_i(burst_rsp_valid),  .data_i(burst_rsp));
-    signal_highlighter #(.T(idma_eh_req_t)) i_eh_hl     (.ready_i(eh_req_ready),    .valid_i(eh_req_valid),     .data_i(idma_eh_req));
+    signal_highlighter #(.T(idma_nd_req_t)) i_nd_req_hl (
+      .ready_i(nd_req_ready),    .valid_i(nd_req_valid),     .data_i(nd_req));
+    signal_highlighter #(.T(idma_rsp_t))    i_nd_rsp_hl (
+      .ready_i(nd_rsp_ready),    .valid_i(nd_rsp_valid),     .data_i(nd_rsp));
+    signal_highlighter #(.T(idma_req_t))    i_req_hl (
+      .ready_i(burst_req_ready), .valid_i(burst_req_valid),  .data_i(burst_req));
+    signal_highlighter #(.T(idma_rsp_t))    i_rsp_hl (
+      .ready_i(burst_rsp_ready), .valid_i(burst_rsp_valid),  .data_i(burst_rsp));
+    signal_highlighter #(.T(idma_eh_req_t)) i_eh_hl (
+      .ready_i(eh_req_ready),    .valid_i(eh_req_valid),     .data_i(idma_eh_req));
 
     // Watchdogs
-    stream_watchdog #(.NumCycles(WatchDogNumCycles)) i_axi_w_watchdog (.clk_i(clk), .rst_ni(rst_n), .valid_i(axi_req.w_valid), .ready_i(axi_rsp.w_ready));
-    stream_watchdog #(.NumCycles(WatchDogNumCycles)) i_axi_r_watchdog (.clk_i(clk), .rst_ni(rst_n), .valid_i(axi_rsp.r_valid), .ready_i(axi_req.r_ready));
+    stream_watchdog #(.NumCycles(WatchDogNumCycles)) i_axi_w_watchdog (
+      .clk_i(clk), .rst_ni(rst_n), .valid_i(axi_req.w_valid), .ready_i(axi_rsp.w_ready));
+    stream_watchdog #(.NumCycles(WatchDogNumCycles)) i_axi_r_watchdog (
+      .clk_i(clk), .rst_ni(rst_n), .valid_i(axi_rsp.r_valid), .ready_i(axi_req.r_ready));
 
 
     //--------------------------------------
@@ -407,7 +418,6 @@ module tb_idma_nd_midend import idma_pkg::*; #(
     ) i_idma_backend  (
         .clk_i           ( clk             ),
         .rst_ni          ( rst_n           ),
-        .testmode_i      ( 1'b0            ),
         .idma_req_i      ( burst_req       ),
         .req_valid_i     ( burst_req_valid ),
         .req_ready_o     ( burst_req_ready ),
@@ -429,7 +439,7 @@ module tb_idma_nd_midend import idma_pkg::*; #(
     // DMA Tracer
     //--------------------------------------
     // only activate tracer if requested
-    if (DmaTracing) begin
+    if (DmaTracing) begin : gen_dma_tracer
         // fetch the name of the trace file from CMD line
         string trace_file;
         initial begin
@@ -560,6 +570,13 @@ module tb_idma_nd_midend import idma_pkg::*; #(
         while (req_jobs.size() != 0) begin
             // pop front to get a job
             automatic tb_dma_job_t now_nd = req_jobs.pop_front();
+            // per field: the job's dims lack scale_strides, a bit cast misaligns them
+            automatic idma_d_req_t [NumDim-2:0] nd_dims = '0;
+            for (int unsigned d = 0; d < NumDim - 1; d++) begin
+                nd_dims[d].reps        = now_nd.n_dims[d].reps;
+                nd_dims[d].src_strides = now_nd.n_dims[d].src_strides;
+                nd_dims[d].dst_strides = now_nd.n_dims[d].dst_strides;
+            end
             // print job to terminal
             $display("%s", now_nd.pprint());
             // decompose the job
@@ -584,7 +601,7 @@ module tb_idma_nd_midend import idma_pkg::*; #(
                           $clog2(now_nd.max_dst_len),
                           now_nd.max_src_len != 'd256,
                           now_nd.max_dst_len != 'd256,
-                          now_nd.n_dims
+                          nd_dims
                          );
         end
         // once done: launched all transfers

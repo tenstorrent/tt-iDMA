@@ -5,6 +5,287 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 
+## 0.7.4 - 2026-10-06
+
+MX changes the on-chip MX format and layout; MX has no production users yet, so they stay on 0.7.x.
+MX software written for 0.7.3 needs updating (see the MX entries below).
+
+### Fixed
+- inst64 writes with a non-zero user (multicast, reduction) always go out on AXI, so they reach
+  the cluster router instead of the local TCDM over OBI
+  [#264](https://github.com/pulp-platform/iDMA/pull/264).
+- Remove the structural combinational loops between the backend and an `axi_to_obi` slave
+  (`w_dp_busy` no longer depends on the write port ready)
+  [#265](https://github.com/pulp-platform/iDMA/pull/265), and between the read handshake and the
+  compute busy flag; declare the compute helper types at module scope for VCS
+  [#271](https://github.com/pulp-platform/iDMA/pull/271).
+- Transpose and MX compute over OBI: transpose edge strobes reach an OBI destination
+  [#235](https://github.com/pulp-platform/iDMA/pull/235).
+- Hold the ND midend's zero-transfer rejection until it is accepted. It was lost when the response
+  side was not ready, and a rejection taken while the backend stalled left the next transfer
+  starting from the rejected transfer's address
+  [#267](https://github.com/pulp-platform/iDMA/pull/267).
+
+### Changed
+- Public CI takes Verilator 5.052 from its official Docker image [#263](https://github.com/pulp-platform/iDMA/pull/263).
+- **MX format:** the MX block scale byte is now OCP E8M0 (unsigned, bias 127, `0xFF` = NaN)
+  instead of two's complement; the shared exponent clamps to [-127, 127] and a `0xFF` scale
+  dequantizes to NaN. MX blocks written by earlier versions decode differently
+  [#259](https://github.com/pulp-platform/iDMA/issues/259).
+- **MX format:** MX quant poisons a block holding an Inf or NaN (scale `0xFF`, every element
+  `0x7D`); the per-transfer `mx_options_t.poison_dis` bit (`mx_cfg` register, DMOPC `rs1[18]`)
+  restores the finite-lane behaviour.
+- MX dequant to FP32 is exact: FP32 subnormal results instead of a flush to zero, Inf instead of
+  saturation.
+- The MX quantizer is a four-stage pipeline on whole beats with an output queue of destination
+  beats. Its reg2reg paths close at 0.45 ns in GF12 (1.17 ns before).
+- MX dequant is a beat-granular pipeline (input buffer, extract, expand lanes, output queue)
+  that retires one output beat per cycle.
+- MX ops left the compute config interlock: every MX beat carries its config in a beat tag
+  (`r_dp_req_t.mx`), so transfers with different MX ops and copies stream back to back without
+  draining. MX beats go from the read side to their engine past the dataflow element: the quant
+  engine has an input queue of `BufferDepth` beats (one more with `dfe_ready_cut`), the dequant
+  input buffer holds three more, and the dataflow element carries copy and transpose beats only,
+  so a copy or a waiting dequant input does not block the next transfer's input. Both engines take
+  whole beats on a registered credit and have no transfer-boundary clear; the write side
+  selects the burst's output queue after the write shifter and pops it on the W handshake. The
+  interlock remains for transpose. `tb_idma_mxclear` checks the empty-queue pop guard of both
+  engines.
+- **MX format:** MX transfers use a data plane (32 B of elements per block) and a separate
+  scale plane (one E8M0 byte per block) in one pass; the inline 33 B block layout is removed.
+  `mx_options_t` (`compute_params_t.mx`, register `mx_cfg`, DMOPC `rs1` fields generated
+  from the same database) carries `poison_dis`, `rceil`, `elem_fmt` and `group` (G = 64 or 32
+  blocks per scale chunk); the scale plane address is `idma_req_t.scale_addr`. The legalizer
+  interleaves data bursts and per-group scale bursts on the write side (quant) and scale-first
+  reads on the read side (dequant). The dequant `length` is the data-plane length.
+  `idma_pkg::MxBlockBytes` is gone, and the `idma_mx_golden.h` quant/dequant helpers take a data
+  and a scale buffer.
+- **MX format:** MX compute needs `StrbWidth <= 64`; wider MX builds stop at elaboration.
+- **Interface:** `IDMA_TYPEDEF_REQ_T` adds `scale_addr`, the MX scale plane address, 64 B
+  aligned (`ComputeMxScaleAligned`), and `IDMA_TYPEDEF_D_REQ_T` adds `scale_strides`; code that
+  builds these structs field by field must drive them (zero outside MX). The ND midend steps
+  `scale_addr` per row with `scale_strides`. The register frontend has `scale_addr` and
+  per-dimension `mx_dim[d].scale_stride` registers after `mx_cfg`, inst64 sets them with the
+  DMOPC setters `0x28` and `0x29`.
+
+### Added
+- The register frontend refuses an MX launch with a reserved element format, a scale plane that
+  is not 64 B aligned, a used dimension's scale stride that is not a multiple of 64, a data plane
+  or a used dimension's data stride off a beat (new parameter `DataWidth`, default 512) or a
+  length that is not a whole number of blocks: `next_id` reads 0 and no transfer starts. inst64
+  refuses such a `DMCPY` with id 0 and the error bit.
+- Both frontends also refuse a compute op the backend does not elaborate (register frontend:
+  new parameter `ComputeOps`) or a reserved op code, and an MX dequant whose written length does
+  not fit the length field; inst64 refuses an MX `DMCPY` with a plane in the TCDM window. The
+  backend runs an op that is not elaborated as a plain copy instead of hanging.
+- Backend parameter `TimingCuts` (`idma_pkg::timing_cuts_t`, default `'0` = unchanged):
+  `dfe_ready_cut` (dataflow element without same-cycle refill on write-side pops, one more entry),
+  `dfe_reg_flags` (registered dataflow flags, pointers without load enables), `wdp_head_spill`
+  (spill register on the write datapath request head) and `outst_cnt_reg` (outstanding-transfer
+  counter off `req_ready_o`). `idma_inst64_top` passes it to its backends. `mx_in_reg` (MX beats
+  enter their engine through a one-beat register stage; one cycle more MX latency) and
+  `dfe_ready_ahead` (dataflow element ready from flops; one more entry per lane, taken only when
+  the next write beat pops the lane; new write port output `buffer_out_offer_o`) and
+  `mx_beat_push` (MX engine push on the AXI read beat without the byte-lane masks; `idma_axi_read`
+  output `buffer_in_beat_o`) are added as leading fields, so the values of the earlier fields are
+  unchanged.
+- The register-map tables of the register frontend page and the DMOPC opcode table of the
+  Snitch page are generated from the RDL and `idma_dmopc.yml` (`make idma_doc_tables`);
+  `make idma_verify_codegen` fails when a page differs.
+- MX quant and dequant support E4M3 elements next to E5M2, selected per transfer by
+  `mx_options_t.elem_fmt` (E4M3: max normal 448 = `0x7E`, NaN `0x7F`, no Inf); a poisoned E4M3
+  block has `0x7F` elements.
+- Per-transfer RCEIL scale rounding (`mx_options_t.rceil`): the shared exponent is
+  `ceil(log2(amax / max_normal))` instead of `floor(log2(amax)) - emax`, so the block max never
+  saturates. FLOOR (OCP MX v1.0) stays the default.
+
+### Fixed
+- MX quant of FP32 subnormal inputs dropped the leading zeros (implicit 1), e.g. 32 x 2^-127
+  quantized to 1.5 instead of 1.0.
+- The legalizer took a request only when both its read and write sides had emitted the previous
+  one, so a stream of one-block MX quant transfers (two write bursts per read burst) left the
+  read channel no lead and lost cycles after every read stall. The write side now queues up to
+  three requests (`MxWqDepth`) behind an MX transfer while the read side runs ahead; the read
+  and write sides keep separate MX plane state, so a dequant behind a short quant reads at once.
+- `make idma_verify_codegen` takes the compute guards from the generated legalizers, and every
+  one of them has a negative test: mxneg case 11 now runs (`ComputeMxdequantLengthFits`), and
+  `ComputeDstTilelink` is only generated for variants with a TileLink write port.
+
+## 0.7.3 - 2026-10-01
+
+### Fixed
+- Couple the inst64 AW to its read data in the AXI-only topology, as in 0.6.5. Without it, AWs
+  go out before any read data and can deadlock against remote writes into the TCDM
+  [#256](https://github.com/pulp-platform/iDMA/pull/256).
+- Register the descriptor data and fetch counter in the 32-bit data path of the desc64 reader
+  [#255](https://github.com/pulp-platform/iDMA/pull/255).
+- Drop the parentheses after `$time` in the generated tracer
+  [#254](https://github.com/pulp-platform/iDMA/pull/254).
+
+### Changed
+- Lint the PR title, which becomes the squash subject, instead of the head commit
+  [#257](https://github.com/pulp-platform/iDMA/pull/257).
+- Skip the internal CI for PRs that only change docs or GitHub-only files
+  [#258](https://github.com/pulp-platform/iDMA/pull/258).
+
+## 0.7.2 - 2026-09-29
+
+### Fixed
+- Drive the compute request fields in the backend synthesis wrappers, so synthesis keeps the
+  compute datapath, and elaborate only legal compute configurations
+  [#249](https://github.com/pulp-platform/iDMA/pull/249). The wrappers gain `req_compute_*_i`
+  input ports for compute-enabled variants.
+- Select the transpose read mux per element size, which makes the engine much smaller at wide
+  buses [#249](https://github.com/pulp-platform/iDMA/pull/249).
+- Make the compute engines lint-clean for synthesis, with packed large arrays and the parameter
+  checks under `translate_off` [#252](https://github.com/pulp-platform/iDMA/pull/252).
+- Build the Verilator simulations correctly with a ccache older than 4, and restore the 512 and
+  1024-bit mxroundtrip legs [#250](https://github.com/pulp-platform/iDMA/pull/250).
+
+## 0.7.1 - 2026-09-24
+
+### Added
+- Add the DMOPC on-the-fly compute path to the inst64 frontend
+  [#234](https://github.com/pulp-platform/iDMA/pull/234), with the opcode bytes, operand layout and
+  field widths generated from one database for the RTL and `target/sw/idma_compute.h`
+  [#236](https://github.com/pulp-platform/iDMA/pull/236),
+  [#237](https://github.com/pulp-platform/iDMA/pull/237),
+  [#238](https://github.com/pulp-platform/iDMA/pull/238),
+  [#242](https://github.com/pulp-platform/iDMA/pull/242).
+- Make the inst64 TCDM and OBI topology a parameter
+  [#233](https://github.com/pulp-platform/iDMA/pull/233).
+- Drive the inst64 buffer stall events [#230](https://github.com/pulp-platform/iDMA/pull/230).
+
+### Changed
+- Replace the inst64 `TCDMAliasEnable` parameter with a `NumAddrRules` capacity parameter
+  [#231](https://github.com/pulp-platform/iDMA/pull/231).
+- Overlap back-to-back transpose tiles in full duplex
+  [#243](https://github.com/pulp-platform/iDMA/pull/243), and accept a whole transpose tile in one
+  multi-beat burst [#241](https://github.com/pulp-platform/iDMA/pull/241).
+- Reduce the mxquant max and popcount as trees
+  [#225](https://github.com/pulp-platform/iDMA/pull/225).
+- Drop the unreachable INIT write path from inst64
+  [#218](https://github.com/pulp-platform/iDMA/pull/218), and own the INIT channel typedefs in iDMA
+  [#229](https://github.com/pulp-platform/iDMA/pull/229).
+
+### Fixed
+- Allocate inst64 transfer ids on request push, so queued DMCPYs no longer share an id
+  [#245](https://github.com/pulp-platform/iDMA/pull/245).
+- Hold the zero-length rejection until it is accepted
+  [#247](https://github.com/pulp-platform/iDMA/pull/247).
+- Make the transpose read-safe and produce compact matrices
+  [#240](https://github.com/pulp-platform/iDMA/pull/240).
+- Hold testbench job launches that alias an armed error address
+  [#246](https://github.com/pulp-platform/iDMA/pull/246), share the MX goldens through one header
+  [#219](https://github.com/pulp-platform/iDMA/pull/219), and run the desc64 register generation
+  once under `make -j` [#220](https://github.com/pulp-platform/iDMA/pull/220).
+
+## 0.7.0 - 2026-08-19
+
+### Added
+- Add multi-head capabilities to the backend and front-ends [#85](https://github.com/pulp-platform/iDMA/pull/85),
+  with datapath fixes and verification testbenches [#123](https://github.com/pulp-platform/iDMA/pull/123).
+- Add on-the-fly compute at the write seam: a transpose engine
+  [#112](https://github.com/pulp-platform/iDMA/pull/112), OCP microscaling quantise and
+  dequantise [#170](https://github.com/pulp-platform/iDMA/pull/170), engine instantiation as a
+  SystemVerilog parameter [#159](https://github.com/pulp-platform/iDMA/pull/159), and transpose
+  parameters in the register map [#160](https://github.com/pulp-platform/iDMA/pull/160).
+- Add OBI events to the event struct [#145](https://github.com/pulp-platform/iDMA/pull/145).
+- Add C register headers for downstream drivers [#158](https://github.com/pulp-platform/iDMA/pull/158).
+- Add a `BurstLen` parameter to the legalizer page splitter [#109](https://github.com/pulp-platform/iDMA/pull/109).
+- Add a license-free public verification matrix: slang elaborates every variant and verilator
+  simulates the compute datapath against DPI-C goldens
+  [#186](https://github.com/pulp-platform/iDMA/pull/186), with an inst64 frontend testbench
+  [#185](https://github.com/pulp-platform/iDMA/pull/185) and the testbenches under the style gate
+  [#192](https://github.com/pulp-platform/iDMA/pull/192).
+- Harden the compute and transpose testbenches so a failed check aborts the run
+  [#133](https://github.com/pulp-platform/iDMA/pull/133),
+  [#178](https://github.com/pulp-platform/iDMA/pull/178),
+  [#188](https://github.com/pulp-platform/iDMA/pull/188),
+  [#107](https://github.com/pulp-platform/iDMA/pull/107).
+- Add a Starlight documentation site [#103](https://github.com/pulp-platform/iDMA/pull/103),
+  [#181](https://github.com/pulp-platform/iDMA/pull/181).
+
+### Changed
+- Generate the register blocks from SystemRDL with PeakRDL
+  [#73](https://github.com/pulp-platform/iDMA/pull/73), and single-source the compute-op encoding
+  there [#176](https://github.com/pulp-platform/iDMA/pull/176).
+- Generate one tracer header per backend id [#186](https://github.com/pulp-platform/iDMA/pull/186),
+  and qualify the trace signal keys by direction.
+- Bump `common_cells` to v2 [#99](https://github.com/pulp-platform/iDMA/pull/99) and align the
+  ecosystem pins [#180](https://github.com/pulp-platform/iDMA/pull/180).
+- Replace morty with the bender slang pickle [#110](https://github.com/pulp-platform/iDMA/pull/110)
+  and rename its output directory to `target/pickle`
+  [#114](https://github.com/pulp-platform/iDMA/pull/114).
+- Manage the Python environment with `pyproject.toml` and uv
+  [#121](https://github.com/pulp-platform/iDMA/pull/121),
+  [#111](https://github.com/pulp-platform/iDMA/pull/111),
+  [#128](https://github.com/pulp-platform/iDMA/pull/128).
+- Update the `inst64` front-end for streamlined Snitch integration
+  [#88](https://github.com/pulp-platform/iDMA/pull/88), and prioritise OBI writes
+  [#138](https://github.com/pulp-platform/iDMA/pull/138).
+- Retire compute on `w_dp_req_ready` and drop the dead `w_beat_done`
+  [#163](https://github.com/pulp-platform/iDMA/pull/163).
+- Render `compute.svh` with the PeakRDL raw-header template
+  [#179](https://github.com/pulp-platform/iDMA/pull/179).
+- Bump all bender dependencies [#130](https://github.com/pulp-platform/iDMA/pull/130).
+- Various CI and build modernisation: consolidated workflows and pre-commit hooks
+  [#90](https://github.com/pulp-platform/iDMA/pull/90), bender and object caching
+  [#120](https://github.com/pulp-platform/iDMA/pull/120),
+  [#198](https://github.com/pulp-platform/iDMA/pull/198),
+  [#199](https://github.com/pulp-platform/iDMA/pull/199),
+  [#200](https://github.com/pulp-platform/iDMA/pull/200), author lint by domain
+  [#169](https://github.com/pulp-platform/iDMA/pull/169), per-top trimmed compile scripts
+  [#116](https://github.com/pulp-platform/iDMA/pull/116), and pipeline hygiene
+  [#117](https://github.com/pulp-platform/iDMA/pull/117),
+  [#118](https://github.com/pulp-platform/iDMA/pull/118),
+  [#122](https://github.com/pulp-platform/iDMA/pull/122),
+  [#124](https://github.com/pulp-platform/iDMA/pull/124),
+  [#125](https://github.com/pulp-platform/iDMA/pull/125),
+  [#127](https://github.com/pulp-platform/iDMA/pull/127),
+  [#175](https://github.com/pulp-platform/iDMA/pull/175).
+
+- Sweep the MX roundtrip over both element formats, covering the `mxfp16` opt-out below a
+  1024b bus [#203](https://github.com/pulp-platform/iDMA/pull/203).
+- Publish the documentation site from `master` only
+  [#208](https://github.com/pulp-platform/iDMA/pull/208).
+
+### Fixed
+- Gate the channel coupler `AW` release on a queued `AW` and carry `decouple_aw` down the write
+  datapath [#204](https://github.com/pulp-platform/iDMA/pull/204). The coupler released an `AW`
+  while its store was empty, presenting a stale payload, and its credit counter charged stall
+  cycles rather than transfers, so `AW` desynchronised from `W` until the transfer hung. This
+  corrects the accounting introduced with [#80](https://github.com/pulp-platform/iDMA/pull/80)
+  while keeping its fix.
+- Send `AW` when `W` is ready, fixing AW starvation with `decouple_rw` and without `decouple_aw`
+  [#80](https://github.com/pulp-platform/iDMA/pull/80).
+- Break a combinational loop in the desc64 speculation FIFO
+  [#91](https://github.com/pulp-platform/iDMA/pull/91).
+- Fix compute synth-wrapper emission and AXI-write eligibility
+  [#162](https://github.com/pulp-platform/iDMA/pull/162).
+- Emit synth-wrapper head ports only for multi-head backends
+  [#136](https://github.com/pulp-platform/iDMA/pull/136).
+- Gate the external register read-ack [#134](https://github.com/pulp-platform/iDMA/pull/134).
+- Sync the `rt_midend` choice FIFO [#108](https://github.com/pulp-platform/iDMA/pull/108).
+- Align the desc64 addrmap symbol references with the generated package
+  [#182](https://github.com/pulp-platform/iDMA/pull/182).
+- Report the documented stall polarity in the `inst64` events
+  [#187](https://github.com/pulp-platform/iDMA/pull/187). `r_stall` and `w_stall` were carrying
+  the definitions of the buffer-pressure metrics, which overrode the correct assignments.
+- Fix the documentation site base path [#183](https://github.com/pulp-platform/iDMA/pull/183).
+
+Four changes are not backwards compatible. The tracer is generated one header per backend id, so
+`` `include "idma/tracer.svh" `` becomes `` `include "idma/tracer_<id>.svh" `` for the variant being
+traced. The trace signal keys are qualified by direction, so a consumer reading `axi_rsp_ready` now
+reads `axi_read_rsp_ready`; without this a protocol present on both sides emitted the same key twice
+and the read channel was lost. `common_cells` v2 is required, which is an ecosystem-wide bump. The
+pickle moves from `target/morty` to `target/pickle`.
+
+The `inst64` stall counters change meaning without a version marker
+[#187](https://github.com/pulp-platform/iDMA/pull/187). `dma_r_stall` and `dma_w_stall` now report
+what the Snitch cluster documents them to report, so a profile captured before this release is not
+comparable with one captured after.
+
 ## 0.6.5 - 2025-07-15
 
 ### Added

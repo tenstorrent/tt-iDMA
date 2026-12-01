@@ -1,3 +1,6 @@
 doc
-morty
+pickle
 sim/verilator
+lint/verilator
+sim/slang
+verify

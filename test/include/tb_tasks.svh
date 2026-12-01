@@ -8,7 +8,7 @@
 
     // write a byte to the AXI-attached memory
 `ifdef PROT_AXI4
-    task write_byte_axi_mem (
+    task automatic write_byte_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -16,7 +16,7 @@
     endtask
 
     // read a byte from the AXI-attached memory
-    task read_byte_axi_mem (
+    task automatic read_byte_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -26,7 +26,7 @@
             byte_o = '1;
     endtask
 `else
-    task write_byte_axi_mem (
+    task automatic write_byte_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -34,7 +34,7 @@
     endtask
 
     // read a byte from the AXI-attached memory
-    task read_byte_axi_mem (
+    task automatic read_byte_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -45,7 +45,7 @@
 
 `ifdef PROT_AXI4_LITE
     // write a byte to the AXI-Lite AXI-attached memory
-    task write_byte_axi_lite_axi_mem (
+    task automatic write_byte_axi_lite_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -53,7 +53,7 @@
     endtask
 
     // read a byte from the AXI-Lite AXI-attached memory
-    task read_byte_axi_lite_axi_mem (
+    task automatic read_byte_axi_lite_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -64,7 +64,7 @@
     endtask
 `else
     // write a byte to the AXI-Lite AXI-attached memory
-    task write_byte_axi_lite_axi_mem (
+    task automatic write_byte_axi_lite_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -72,7 +72,7 @@
     endtask
 
     // read a byte from the AXI-Lite AXI-attached memory
-    task read_byte_axi_lite_axi_mem (
+    task automatic read_byte_axi_lite_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -82,16 +82,16 @@
 `endif
 
 `ifdef PROT_OBI
-    // write a byte to the OBI AXI-attached memory
-    task write_byte_obi_axi_mem (
+    // seed a byte into the OBI source (read) memory
+    task automatic write_byte_obi_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
-        i_obi_axi_sim_mem.mem[addr_i] = byte_i;
+        i_obi_read_sim_mem.mem[addr_i] = byte_i;
     endtask
 
-    // read a byte from the OBI AXI-attached memory
-    task read_byte_obi_axi_mem (
+    // read a byte back from the OBI destination (write) memory
+    task automatic read_byte_obi_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -102,7 +102,7 @@
     endtask
 `else
     // write a byte to the OBI AXI-attached memory
-    task write_byte_obi_axi_mem (
+    task automatic write_byte_obi_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -110,7 +110,7 @@
     endtask
 
     // read a byte from the OBI AXI-attached memory
-    task read_byte_obi_axi_mem (
+    task automatic read_byte_obi_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -121,7 +121,7 @@
 
 `ifdef PROT_TILELINK
     // write a byte to the TileLink AXI-attached memory
-    task write_byte_tilelink_axi_mem (
+    task automatic write_byte_tilelink_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -129,7 +129,7 @@
     endtask
 
     // read a byte from the TileLink AXI-attached memory
-    task read_byte_tilelink_axi_mem (
+    task automatic read_byte_tilelink_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -140,7 +140,7 @@
     endtask
 `else
     // write a byte to the TileLink AXI-attached memory
-    task write_byte_tilelink_axi_mem (
+    task automatic write_byte_tilelink_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -148,7 +148,7 @@
     endtask
 
     // read a byte from the TileLink AXI-attached memory
-    task read_byte_tilelink_axi_mem (
+    task automatic read_byte_tilelink_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -159,7 +159,7 @@
 
 `ifdef PROT_AXI4_STREAM
     // write a byte to the AXI Stream AXI-attached memory
-    task write_byte_axis_axi_mem (
+    task automatic write_byte_axis_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -167,7 +167,7 @@
     endtask
 
     // read a byte from the AXI Stream AXI-attached memory
-    task read_byte_axis_axi_mem (
+    task automatic read_byte_axis_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -178,7 +178,7 @@
     endtask
 `else
     // write a byte to the AXI Stream AXI-attached memory
-    task write_byte_axis_axi_mem (
+    task automatic write_byte_axis_axi_mem (
         input byte_t byte_i,
         input addr_t addr_i
     );
@@ -186,7 +186,7 @@
     endtask
 
     // read a byte from the AXI Stream AXI-attached memory
-    task read_byte_axis_axi_mem (
+    task automatic read_byte_axis_axi_mem (
         output byte_t byte_o,
         input  addr_t addr_i
     );
@@ -197,7 +197,7 @@
 
 `ifdef PROT_AXI4
     // set error flag in the AXI-attached memory
-    task set_error_mem (
+    task automatic set_error_mem (
         input addr_t          addr_i,
         input logic           is_read_i,
         input axi_pkg::resp_t resp_i
@@ -209,7 +209,7 @@
     endtask
 `else
      // set error flag in the AXI-attached memory
-    task set_error_mem (
+    task automatic set_error_mem (
         input addr_t          addr_i,
         input logic           is_read_i,
         input axi_pkg::resp_t resp_i
@@ -219,7 +219,7 @@
 `endif
 
     // compare if a range of bytes matches
-    task compare_mem (
+    task automatic compare_mem (
         input  addr_t               length_i,
         input  addr_t               addr_i,
         input  idma_pkg::protocol_e protocol,
@@ -235,7 +235,7 @@
         while (now < length_i) begin
             case(protocol)
             idma_pkg::AXI: read_byte_axi_mem (data, addr_i + now);
-            idma_pkg::AXILITE: read_byte_axi_lite_axi_mem (data, addr_i + now); 
+            idma_pkg::AXILITE: read_byte_axi_lite_axi_mem (data, addr_i + now);
             idma_pkg::OBI: read_byte_obi_axi_mem (data, addr_i + now);
             idma_pkg::TILELINK: read_byte_tilelink_axi_mem (data, addr_i + now);
             idma_pkg::AXI_STREAM: read_byte_axis_axi_mem(data, addr_i + now);
@@ -262,14 +262,40 @@
             // global match flag for the burst
             match_o = match_o & local_match & !local_x;
             if (Debug)
-                $display("[tb  ] compare:    %h - %h @0x%h - (idma - model - addr) - match: %b", data, model_byte, addr_i + now, local_match);
+                $display("[tb  ] compare:    %h - %h @0x%h - (idma - model - addr) - match: %b",
+                         data, model_byte, addr_i + now, local_match);
             if (!local_match)
-                $display("[tb  ] mismatch:   %h - %h @0x%h - (idma - model - addr) - match: %b", data, model_byte, addr_i + now, local_match);
+                $display("[tb  ] mismatch:   %h - %h @0x%h - (idma - model - addr) - match: %b",
+                         data, model_byte, addr_i + now, local_match);
             if (local_x)
-                $display("[tb  ] idma has x: %h (%b) - %h @0x%h - (idma - model - addr) - match: %b", data, data, model_byte, addr_i + now, local_match);
+                $display(
+                    "[tb  ] idma has x: %h (%b) - %h @0x%h - (idma - model - addr) - match: %b",
+                    data, data, model_byte, addr_i + now, local_match);
             now++;
         end
     endtask
+
+    // the first error of a kind in the page of the burst at burst_addr; rehit allows handled ones
+    function automatic bit find_err (
+        tb_dma_job_t  job,
+        bit           is_read,
+        addr_t        burst_addr,
+        bit           rehit,
+        output int    idx
+    );
+        longint unsigned page, lo, hi;
+        page = longint'(is_read ? job.max_src_len : job.max_dst_len) * StrbWidth;
+        page = (page == '0 || page > 'd4096) ? 'd4096 : page;
+        lo   = burst_addr / StrbWidth * StrbWidth;
+        hi   = burst_addr / page * page + page;
+        foreach (job.err_addr[e])
+            if ((rehit || !job.err_handled[e]) && job.err_is_read[e] == is_read &&
+                job.err_addr[e] >= lo && job.err_addr[e] < hi) begin
+                idx = e;
+                return 1'b1;
+            end
+        return 1'b0;
+    endfunction
 
     // acknowledge a transfer, handle the errors (in order)
     task automatic ack_tf_handle_err (
@@ -281,16 +307,27 @@
         idma_pkg::err_type_t err_type;
         axi_pkg::resp_t      cause;
         addr_t               burst_addr;
-        int                  err_idx [$];
-        // multiple errors can happen -> once one occurs
-        // handle it after checking the list
+        tb_dma_job_t         owner;
+        int                  idx;
+        // multiple errors can happen -> once one occurs handle it after checking the list
         while (1) begin
             drv.wait_tf(cause, err_type, burst_addr, error, last);
             // if bus error occurs
-            if (error & (err_type == idma_pkg::BUS_READ | err_type == idma_pkg::BUS_WRITE) & ErrorCap == idma_pkg::ERROR_HANDLING) begin
-                err_idx = now_r.err_addr.find_first_index with (item == burst_addr);
+            if (error & (err_type == idma_pkg::BUS_READ | err_type == idma_pkg::BUS_WRITE)
+                      & ErrorCap == idma_pkg::ERROR_HANDLING) begin
+                // a younger launched job may report first: rsp_jobs leads with those
+                owner = null;
+                for (int rehit = 0; rehit < 2; rehit++)
+                    for (int unsigned j = 0; j + req_jobs.size() < rsp_jobs.size(); j++)
+                        if (owner == null && find_err(rsp_jobs[j],
+                                err_type == idma_pkg::BUS_READ, burst_addr, rehit, idx))
+                            owner = rsp_jobs[j];
+                if (owner == null)
+                    $fatal(1, "Job %0d: bus error at burst 0x%h matches no armed error",
+                           now_r.id, burst_addr);
+                owner.err_handled[idx] = 1'b1;
                 // handle it
-                drv.handle_error(now_r.err_action[err_idx[0]]);
+                drv.handle_error(owner.err_action[idx]);
             // if transfer length zero happens:
             end else if (error & err_type == idma_pkg::BACKEND) begin
                 break;
@@ -298,6 +335,9 @@
                 break;
             end
         end
+        // the sim memory keeps an error armed if r_ready was low when its beat was applied
+        foreach (now_r.err_addr[e])
+            set_error_mem(now_r.err_addr[e], now_r.err_is_read[e], axi_pkg::RESP_OKAY);
     endtask
 
     // initialize a memory region with random data in both memories
@@ -318,7 +358,8 @@
                     write_byte_axi_mem ( to_write, now_r.src_addr + now);
                 end
                 idma_pkg::AXILITE: begin
-                    model.write_byte            ( -to_write, now_r.src_addr + now, idma_pkg::AXILITE);
+                    model.write_byte            ( -to_write, now_r.src_addr + now,
+                                                  idma_pkg::AXILITE);
                     write_byte_axi_lite_axi_mem ( -to_write, now_r.src_addr + now);
                 end
                 idma_pkg::OBI: begin
@@ -326,21 +367,38 @@
                     write_byte_obi_axi_mem ( ~to_write, now_r.src_addr + now);
                 end
                 idma_pkg::TILELINK: begin
-                    model.write_byte            ( {to_write[3:0], to_write[7:4]}, now_r.src_addr + now, idma_pkg::TILELINK );
-                    write_byte_tilelink_axi_mem ( {to_write[3:0], to_write[7:4]}, now_r.src_addr + now );
+                    model.write_byte            ( {to_write[3:0], to_write[7:4]},
+                                                  now_r.src_addr + now, idma_pkg::TILELINK );
+                    write_byte_tilelink_axi_mem ( {to_write[3:0], to_write[7:4]},
+                                                  now_r.src_addr + now );
                 end
                 idma_pkg::INIT: begin
                     model.write_byte ( 8'h42, now_r.src_addr + now, idma_pkg::INIT );
                 end
                 idma_pkg::AXI_STREAM: begin
-                    model.write_byte              ( ~{to_write[3:0], to_write[7:4]}, now_r.src_addr + now, idma_pkg::AXI_STREAM );
-                    write_byte_axis_axi_mem ( ~{to_write[3:0], to_write[7:4]}, now_r.src_addr + now );
+                    model.write_byte        ( ~{to_write[3:0], to_write[7:4]},
+                                              now_r.src_addr + now, idma_pkg::AXI_STREAM );
+                    write_byte_axis_axi_mem ( ~{to_write[3:0], to_write[7:4]},
+                                              now_r.src_addr + now );
                 end
                 default: $fatal(1, "init_mem not implemented for used protocol!");
                 endcase
             end
             now++;
         end
+`ifdef PROT_OBI
+        // pad partial-word src bytes (0xff) so obi_sim_mem word-base gating returns real bytes
+        foreach (used_protocols[i]) begin
+            if (used_protocols[i] == idma_pkg::OBI) begin
+                addr_t sw   = DataWidth/8;
+                addr_t base = (now_r.src_addr / sw) * sw;
+                addr_t top  = (((now_r.src_addr + now_r.length) + sw - 1) / sw) * sw;
+                for (addr_t a = base; a < top; a++)
+                    if (!i_obi_read_sim_mem.mem.exists(a))
+                        write_byte_obi_axi_mem(8'hff, a);
+            end
+        end
+`endif
         // write errors
         for (int i = 0; i < now_r.err_addr.size(); i++) begin
             set_error_mem(
@@ -419,6 +477,7 @@
 
                 // error address
                 now.err_addr.push_back(err_addr);
+                now.err_handled.push_back(1'b0);
             end
             jobs.push_back(now);
         end
