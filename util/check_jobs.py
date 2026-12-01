@@ -180,7 +180,8 @@ def main():
         declared = set()
         for src in args.mxneg_guard_src:
             with open(src, 'r', errors='replace') as handle:
-                declared |= set(re.findall(r'`(?:OCAH_PULP_)?ASSERT_NEVER\(\s*(Compute\w+)', handle.read()))
+                declared |= set(re.findall(r'`(?:OCAH_PULP_)?ASSERT_NEVER\(\s*(Compute\w+)',
+                                           handle.read()))
         guard_src = ' '.join(os.path.basename(src) for src in args.mxneg_guard_src)
         tested = {r['token'] for r in mxneg.get('runs', []) if r.get('token')}
         waived = {e['guard'] for e in db.get('guards_untested', [])}
