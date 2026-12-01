@@ -37,10 +37,10 @@ packages:
       Git: https://github.com/pulp-platform/common_verification.git
     dependencies: []
   obi:
-    revision: b69af4aa00630efd14b1c5cbf9bac977f23ce840
+    revision: 717e89c00f56426c7f3b9eb402c79ec9e8012d17
     version: null
     source:
-      Git: https://github.com/pulp-platform/obi.git
+      Git: https://github.com/tenstorrent/tt-obi.git
     dependencies:
     - common_cells
     - common_verification
