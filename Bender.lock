@@ -7,10 +7,10 @@ packages:
     dependencies:
     - common_cells
   axi:
-    revision: 0ccc838fe06aeeb857eb83c6be9a915c4bf99566
+    revision: 9d31c1e8d3eb06bc114fa2de7522fe028b5301cd
     version: null
     source:
-      Git: https://github.com/pulp-platform/axi.git
+      Git: https://github.com/tenstorrent/tt-axi.git
     dependencies:
     - common_cells
     - common_verification
@@ -23,10 +23,10 @@ packages:
     dependencies:
     - common_cells
   common_cells:
-    revision: 63b7c50d43e462b59506f69d341ff1e40202866d
-    version: 2.0.0-beta.3
+    revision: 749395d582e61dff4762f7503c2f5aebb46db74b
+    version: null
     source:
-      Git: https://github.com/pulp-platform/common_cells.git
+      Git: https://github.com/tenstorrent/tt-common_cells.git
     dependencies:
     - common_verification
     - tech_cells_generic
@@ -45,8 +45,8 @@ packages:
     - common_cells
     - common_verification
   tech_cells_generic:
-    revision: 3a3de73632a06826b1bd9c65a0a2e92b32016845
-    version: 0.2.14
+    revision: 55cb54513e2d426be5992d311cb9d5dbcad10c78
+    version: null
     source:
       Git: https://github.com/pulp-platform/tech_cells_generic.git
     dependencies:

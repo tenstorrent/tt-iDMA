@@ -400,7 +400,7 @@ $(IDMA_VSIM_DIR)/compile_%.tcl: $(IDMA_BENDER_FILES) $(IDMA_FULL_TB) $(IDMA_FULL
 IDMA_VLOG_ARGS  := -suppress vlog-2583 \
 			  	   -suppress vlog-13314 \
 			  	   -suppress vlog-13233 \
-			  	   +define+INC_ASSERT \
+			  	   +define+OCAH_PULP_INC_ASSERT \
 			  	   -timescale \"1 ns / 1 ps\"
 
 define idma_generate_vsim
