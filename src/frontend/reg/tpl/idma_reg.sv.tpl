@@ -190,7 +190,7 @@ module idma_${identifier} #(
         for (int c = 0; c < NumStreams; c++) begin
             if (dma_reg2hw[i].next_id[c].next_id.rd_swacc) begin
                 read_happens = launch_ok;
-                read_stream  = c;
+                read_stream  = stream_t'(c);
             end
         end
     end
@@ -259,11 +259,15 @@ module idma_${identifier} #(
       nxt_dma_req${sep}dst_addr = dma_reg2hw[i].dst_addr[0].dst_addr.value;
       nxt_dma_req${sep}scale_addr = dma_reg2hw[i].scale_addr[0].scale_addr.value;
 % else:
-      nxt_dma_req${sep}length   = {dma_reg2hw[i].length[1].length.value,     dma_reg2hw[i].length[0].length.value};
-      nxt_dma_req${sep}src_addr = {dma_reg2hw[i].src_addr[1].src_addr.value, dma_reg2hw[i].src_addr[0].src_addr.value};
-      nxt_dma_req${sep}dst_addr = {dma_reg2hw[i].dst_addr[1].dst_addr.value, dma_reg2hw[i].dst_addr[0].dst_addr.value};
-      nxt_dma_req${sep}scale_addr = {dma_reg2hw[i].scale_addr[1].scale_addr.value,
-                                    dma_reg2hw[i].scale_addr[0].scale_addr.value};
+      nxt_dma_req${sep}length   = $bits(nxt_dma_req${sep}length)'(
+          {dma_reg2hw[i].length[1].length.value, dma_reg2hw[i].length[0].length.value});
+      nxt_dma_req${sep}src_addr = $bits(nxt_dma_req${sep}src_addr)'(
+          {dma_reg2hw[i].src_addr[1].src_addr.value, dma_reg2hw[i].src_addr[0].src_addr.value});
+      nxt_dma_req${sep}dst_addr = $bits(nxt_dma_req${sep}dst_addr)'(
+          {dma_reg2hw[i].dst_addr[1].dst_addr.value, dma_reg2hw[i].dst_addr[0].dst_addr.value});
+      nxt_dma_req${sep}scale_addr = $bits(nxt_dma_req${sep}scale_addr)'(
+          {dma_reg2hw[i].scale_addr[1].scale_addr.value,
+           dma_reg2hw[i].scale_addr[0].scale_addr.value});
 % endif
 
       // Protocols
@@ -322,15 +326,22 @@ module idma_${identifier} #(
       nxt_dma_req.d_req[${nd}].scale_strides =
           dma_reg2hw[i].mx_dim[${nd}].scale_stride[0].scale_stride.value;
 % else:
-      nxt_dma_req.d_req[${nd}].reps = {dma_reg2hw[i].dim[${nd}].reps[1].reps.value,
-                                      dma_reg2hw[i].dim[${nd}].reps[0].reps.value };
-      nxt_dma_req.d_req[${nd}].src_strides = {dma_reg2hw[i].dim[${nd}].src_stride[1].src_stride.value,
-                                             dma_reg2hw[i].dim[${nd}].src_stride[0].src_stride.value};
-      nxt_dma_req.d_req[${nd}].dst_strides = {dma_reg2hw[i].dim[${nd}].dst_stride[1].dst_stride.value,
-                                             dma_reg2hw[i].dim[${nd}].dst_stride[0].dst_stride.value};
+      nxt_dma_req.d_req[${nd}].reps =
+          $bits(nxt_dma_req.d_req[${nd}].reps)'(
+              {dma_reg2hw[i].dim[${nd}].reps[1].reps.value,
+               dma_reg2hw[i].dim[${nd}].reps[0].reps.value});
+      nxt_dma_req.d_req[${nd}].src_strides =
+          $bits(nxt_dma_req.d_req[${nd}].src_strides)'(
+              {dma_reg2hw[i].dim[${nd}].src_stride[1].src_stride.value,
+               dma_reg2hw[i].dim[${nd}].src_stride[0].src_stride.value});
+      nxt_dma_req.d_req[${nd}].dst_strides =
+          $bits(nxt_dma_req.d_req[${nd}].dst_strides)'(
+              {dma_reg2hw[i].dim[${nd}].dst_stride[1].dst_stride.value,
+               dma_reg2hw[i].dim[${nd}].dst_stride[0].dst_stride.value});
       nxt_dma_req.d_req[${nd}].scale_strides =
-          {dma_reg2hw[i].mx_dim[${nd}].scale_stride[1].scale_stride.value,
-           dma_reg2hw[i].mx_dim[${nd}].scale_stride[0].scale_stride.value};
+          $bits(nxt_dma_req.d_req[${nd}].scale_strides)'(
+              {dma_reg2hw[i].mx_dim[${nd}].scale_stride[1].scale_stride.value,
+               dma_reg2hw[i].mx_dim[${nd}].scale_stride[0].scale_stride.value});
 % endif
 % endfor
 
@@ -352,7 +363,8 @@ module idma_${identifier} #(
 
     // observational registers: drive .next (read-side launch is the rd_swacc strobe above)
     for (genvar c = 0; c < NumStreams; c++) begin : gen_hw2reg_connections
-        assign dma_hw2reg[i].status[c].busy.next     = {midend_busy_i[c], busy_i[c]};
+        assign dma_hw2reg[i].status[c].busy.next     =
+            $bits(dma_hw2reg[i].status[c].busy.next)'({midend_busy_i[c], busy_i[c]});
         assign dma_hw2reg[i].next_id[c].next_id.next = launch_ok ? next_id_i : '0;
         assign dma_hw2reg[i].done_id[c].done_id.next = done_id_i[c];
     end
