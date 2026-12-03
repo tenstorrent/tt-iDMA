@@ -197,6 +197,12 @@ module idma_axi_read #(
     //--------------------------------------
     // State
     //--------------------------------------
-    `FF(first_r_q,     first_r_d,     '1, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            first_r_q <= '1;
+        end else begin
+            first_r_q <= first_r_d;
+        end
+    end
 
 endmodule

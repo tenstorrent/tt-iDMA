@@ -183,8 +183,15 @@ module idma_channel_coupler #(
     assign busy_o = aw_valid;
 
     // state
-    `FF(aw_to_send_q, aw_to_send_d, '0, clk_i, rst_ni)
-    `FF(aw_stall_q, aw_stall_d, '0, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            aw_to_send_q <= '0;
+            aw_stall_q   <= 1'b0;
+        end else begin
+            aw_to_send_q <= aw_to_send_d;
+            aw_stall_q   <= aw_stall_d;
+        end
+    end
 
 
 endmodule

@@ -382,7 +382,21 @@ module idma_error_handler #(
     //--------------------------------------
     // State
     //--------------------------------------
-    `FF(state_q,         state_d, IDLE, clk_i, rst_ni)
-    `FF(num_outst_q, num_outst_d,   '0, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            state_q <= IDLE;
+        end else begin
+            state_q <= state_d;
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            num_outst_q <= '0;
+        end else begin
+            num_outst_q <= num_outst_d;
+        end
+    end
+
 
 endmodule

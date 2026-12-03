@@ -20,6 +20,8 @@ module idma_transport_layer_${name_uniqueifier} #(
     /// - '2': minimal possible configuration
     /// - '3': efficiently handle misaligned transfers (recommended)
     parameter int unsigned BufferDepth = 32'd3,
+    /// Use a non-passthrough FIFO
+    parameter bit NotPassthroughFifo = 1'b0,
     /// Mask invalid data on the manager interface
     parameter bit MaskInvalidData = 1'b1,
 % if compute_eligible:
@@ -403,6 +405,7 @@ ${rendered_read_ports[read_port]}
         .RegFlags      ( DfeRegFlags   ),
         .AheadSlot     ( TimingCuts.dfe_ready_ahead ),
         .StrbWidth     ( StrbWidth     ),
+        .NotPassthroughFifo ( NotPassthroughFifo ),
         .PrintFifoInfo ( PrintFifoInfo ),
         .strb_t        ( strb_t        ),
         .byte_t        ( byte_t        )
@@ -424,6 +427,7 @@ ${rendered_read_ports[read_port]}
         .RegFlags      ( DfeRegFlags   ),
         .AheadSlot     ( TimingCuts.dfe_ready_ahead ),
         .StrbWidth     ( StrbWidth     ),
+        .NotPassthroughFifo ( NotPassthroughFifo ),
         .PrintFifoInfo ( PrintFifoInfo ),
         .strb_t        ( strb_t        ),
         .byte_t        ( byte_t        )

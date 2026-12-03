@@ -955,9 +955,33 @@ ${database[protocol]['legalizer_write_data_path']}
     //--------------------------------------
     // State
     //--------------------------------------
-    `FF (opt_tf_q, opt_tf_d,           '0, clk_i, rst_ni)
-    `FFL(r_tf_q,   r_tf_d,   r_tf_ena, '0, clk_i, rst_ni)
-    `FFL(w_tf_q,   w_tf_d,   w_tf_ena, '0, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            opt_tf_q <= '0;
+        end else begin
+            opt_tf_q <= opt_tf_d;
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            r_tf_q <= '0;
+        end else begin
+            if (r_tf_ena) begin
+                r_tf_q <= r_tf_d;
+            end
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            w_tf_q <= '0;
+        end else begin
+            if (w_tf_ena) begin
+                w_tf_q <= w_tf_d;
+            end
+        end
+    end
 % if compute_eligible:
     `FFL(mx_r_q,   mx_r_d,   r_tf_ena, '0, clk_i, rst_ni)
     `FFL(mx_w_q,   mx_w_d,   w_tf_ena, '0, clk_i, rst_ni)

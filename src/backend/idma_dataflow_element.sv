@@ -20,6 +20,8 @@ module idma_dataflow_element #(
     parameter bit AheadSlot = 1'b0,
     /// The width of the buffer in bytes
     parameter int unsigned StrbWidth = 32'd1,
+    /// Use a non-passthrough FIFO
+    parameter bit NotPassthroughFifo = 1'b0,
     /// Print the info of the FIFO configuration
     parameter bit PrintFifoInfo = 1'b0,
     /// The strobe type
@@ -42,7 +44,25 @@ module idma_dataflow_element #(
 
     // buffer is implemented as an array of FIFOs
     for (genvar i = 0; i < StrbWidth; i++) begin : gen_fifo_buffer
-        if (!RegFlags && !AheadSlot) begin : gen_stock
+        if (NotPassthroughFifo) begin : gen_fifo_nonpassthrough
+            cc_stream_fifo #(
+                .FallThrough  ( 1'b0          ),
+                .Depth        ( BufferDepth   ),
+                .data_t       ( byte_t        )
+            ) i_stream_fifo (
+                .clk_i,
+                .rst_ni,
+                .clr_i        ( 1'b0        ),
+                .flush_i      ( 1'b0        ),
+                .usage_o      (             ),
+                .data_i       ( data_i  [i] ),
+                .valid_i      ( valid_i [i] ),
+                .ready_o      ( ready_o [i] ),
+                .data_o       ( data_o  [i] ),
+                .valid_o      ( valid_o [i] ),
+                .ready_i      ( ready_i [i] )
+            );
+        end else if (!RegFlags && !AheadSlot) begin : gen_stock
             cc_passthrough_stream_fifo #(
                 .data_t       ( byte_t        ),
                 .Depth        ( BufferDepth   ),
