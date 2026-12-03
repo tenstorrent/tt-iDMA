@@ -90,9 +90,27 @@ module idma_mp_dist_midend #(
       trans_complete_d = '0;
     end
   end
-  `FF(trans_complete_q, trans_complete_d, '0, clk_i, rst_ni)
-  `FF(tie_off_trans_complete_q, tie_off_trans_complete_d, '0, clk_i, rst_ni)
-  `FF(backend_busy_q, backend_busy_d, '1, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            trans_complete_q <= '0;
+        end else begin
+            trans_complete_q <= trans_complete_d;
+        end
+    end
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            tie_off_trans_complete_q <= '0;
+        end else begin
+            tie_off_trans_complete_q <= tie_off_trans_complete_d;
+        end
+    end
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            backend_busy_q <= '1;
+        end else begin
+            backend_busy_q <= backend_busy_d;
+        end
+    end
 
   // Fork
   logic [NumBEs-1:0] valid, ready;
