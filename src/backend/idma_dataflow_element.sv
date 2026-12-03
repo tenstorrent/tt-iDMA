@@ -6,7 +6,7 @@
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 // - Tobias Senti <tsenti@ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 
 /// A byte-granular buffer holding data while it is copied.
 module idma_dataflow_element #(
@@ -116,8 +116,8 @@ module idma_dataflow_element #(
             end
 
             if (AheadSlot) begin : gen_ahead
-                `FF(low_q,  cnt_d <  CntW'(BufferDepth - 1), BufferDepth > 32'd1,  clk_i, rst_ni)
-                `FF(last_q, cnt_d == CntW'(BufferDepth - 1), BufferDepth == 32'd1, clk_i, rst_ni)
+                `OCAH_FF(low_q,  cnt_d <  CntW'(BufferDepth - 1), BufferDepth > 32'd1,  clk_i, rst_ni)
+                `OCAH_FF(last_q, cnt_d == CntW'(BufferDepth - 1), BufferDepth == 32'd1, clk_i, rst_ni)
             end else begin : gen_no_ahead
                 assign low_q  = 1'b0;
                 assign last_q = 1'b0;

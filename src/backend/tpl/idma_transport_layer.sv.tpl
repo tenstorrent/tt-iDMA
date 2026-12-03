@@ -7,7 +7,7 @@
 // - Tobias Senti <tsenti@ethz.ch>
 
 `include "idma/guard.svh"
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 `include "common_cells/assertions.svh"
 
 /// Implementing the transport layer in the iDMA backend.
@@ -524,7 +524,7 @@ ${rendered_read_ports[read_port]}
             end
         end
 
-        `FF(cmp_consumed_q, cmp_consumed_d, '0, clk_i, rst_ni)
+        `OCAH_FF(cmp_consumed_q, cmp_consumed_d, '0, clk_i, rst_ni)
 
         assign wr_data           = cmp_active ? cmp_data_o : buffer_out;
         assign wr_valid          = cmp_active ? cmp_lane_valid : buffer_out_valid;

@@ -6,7 +6,7 @@
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 // - Tobias Senti <tsenti@ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 `include "common_cells/assertions.svh"
 `include "idma/guard.svh"
 
@@ -938,7 +938,7 @@ ${database[protocol]['legalizer_write_data_path']}
             .data_o  ( mx_wq_head  ),
             .pop_i   ( mx_wq_pop   )
         );
-        `FF(opt_w_q, opt_w_d, '0, clk_i, rst_ni)
+        `OCAH_FF(opt_w_q, opt_w_d, '0, clk_i, rst_ni)
     end else begin : gen_no_mx_wq
         assign mx_wq_full  = 1'b1;
         assign mx_wq_empty = 1'b1;
@@ -983,8 +983,8 @@ ${database[protocol]['legalizer_write_data_path']}
         end
     end
 % if compute_eligible:
-    `FFL(mx_r_q,   mx_r_d,   r_tf_ena, '0, clk_i, rst_ni)
-    `FFL(mx_w_q,   mx_w_d,   w_tf_ena, '0, clk_i, rst_ni)
+    `OCAH_FFL(mx_r_q,   mx_r_d,   r_tf_ena, '0, clk_i, rst_ni)
+    `OCAH_FFL(mx_w_q,   mx_w_d,   w_tf_ena, '0, clk_i, rst_ni)
 % endif
 
 
