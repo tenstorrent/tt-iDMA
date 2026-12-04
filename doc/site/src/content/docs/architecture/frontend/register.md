@@ -147,30 +147,30 @@ Byte offsets in the three frontend variants; a 64-bit value is a `[0]`/`[1]` wor
 |---|---|---|---|
 | `conf` | `0x000` | `0x000` | `0x000` |
 | `status[0..15]` | `0x004` | `0x004` | `0x004` |
-| `next_id[0..15]` | `0x044` | `0x044` | `0x044` |
-| `done_id[0..15]` | `0x084` | `0x084` | `0x084` |
-| `dst_addr[0]` | `0x0D0` | `0x0D0` | `0x0D0` |
-| `dst_addr[1]` | - | `0x0D4` | `0x0D4` |
-| `src_addr[0]` | `0x0D4` | `0x0D8` | `0x0D8` |
-| `src_addr[1]` | - | `0x0DC` | `0x0DC` |
-| `length[0]` | `0x0D8` | `0x0E0` | `0x0E0` |
-| `length[1]` | - | `0x0E4` | `0x0E4` |
-| `dim[0].dst_stride[0]` | `0x0E0` | - | `0x100` |
-| `dim[0].dst_stride[1]` | - | - | `0x104` |
-| `dim[0].src_stride[0]` | `0x0E4` | - | `0x108` |
-| `dim[0].src_stride[1]` | - | - | `0x10C` |
-| `dim[0].reps[0]` | `0x0E8` | - | `0x110` |
-| `dim[0].reps[1]` | - | - | `0x114` |
-| `compute_cfg` | `0x0F8` | `0x118` | `0x118` |
-| `mx_cfg` | `0x0FC` | `0x11C` | `0x11C` |
-| `scale_addr[0]` | `0x100` | `0x120` | `0x120` |
-| `scale_addr[1]` | - | `0x124` | `0x124` |
-| `mx_dim[0].scale_stride[0]` | `0x104` | - | `0x128` |
-| `mx_dim[0].scale_stride[1]` | - | - | `0x12C` |
-| `dim[1].dst_stride[0]` | `0x0EC` | - | - |
-| `dim[1].src_stride[0]` | `0x0F0` | - | - |
-| `dim[1].reps[0]` | `0x0F4` | - | - |
-| `mx_dim[1].scale_stride[0]` | `0x108` | - | - |
+| `next_id[0..15]` | `0x048` | `0x048` | `0x048` |
+| `done_id[0..15]` | `0x0C8` | `0x0C8` | `0x0C8` |
+| `dst_addr[0]` | `0x108` | `0x108` | `0x108` |
+| `dst_addr[1]` | - | `0x10C` | `0x10C` |
+| `src_addr[0]` | `0x10C` | `0x110` | `0x110` |
+| `src_addr[1]` | - | `0x114` | `0x114` |
+| `length[0]` | `0x110` | `0x118` | `0x118` |
+| `length[1]` | - | `0x11C` | `0x11C` |
+| `dim[0].dst_stride[0]` | `0x120` | - | `0x120` |
+| `dim[0].dst_stride[1]` | - | - | `0x124` |
+| `dim[0].src_stride[0]` | `0x124` | - | `0x128` |
+| `dim[0].src_stride[1]` | - | - | `0x12C` |
+| `dim[0].reps[0]` | `0x128` | - | `0x130` |
+| `dim[0].reps[1]` | - | - | `0x134` |
+| `compute_cfg` | `0x138` | `0x138` | `0x138` |
+| `mx_cfg` | `0x13C` | `0x13C` | `0x13C` |
+| `scale_addr[0]` | `0x140` | `0x140` | `0x140` |
+| `scale_addr[1]` | - | `0x144` | `0x144` |
+| `mx_dim[0].scale_stride[0]` | `0x144` | - | `0x148` |
+| `mx_dim[0].scale_stride[1]` | - | - | `0x14C` |
+| `dim[1].dst_stride[0]` | `0x12C` | - | - |
+| `dim[1].src_stride[0]` | `0x130` | - | - |
+| `dim[1].reps[0]` | `0x134` | - | - |
+| `mx_dim[1].scale_stride[0]` | `0x148` | - | - |
 <!-- END GENERATED reg_map -->
 
 ## Multi-Port Arbitration
