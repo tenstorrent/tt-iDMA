@@ -6,7 +6,7 @@
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 // - Tobias Senti <tsenti@ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 
 /// Implementing the AXI4 write task in the iDMA transport layer.
 module idma_axi_write #(
@@ -315,7 +315,20 @@ module idma_axi_write #(
     //--------------------------------------
     // State
     //--------------------------------------
-    `FF(w_cnt_valid_q, w_cnt_valid_d, '0, clk_i, rst_ni)
-    `FF(w_num_beats_q, w_num_beats_d, '0, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            w_cnt_valid_q <= '0;
+        end else begin
+            w_cnt_valid_q <= w_cnt_valid_d;
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            w_num_beats_q <= '0;
+        end else begin
+            w_num_beats_q <= w_num_beats_d;
+        end
+    end
 
 endmodule

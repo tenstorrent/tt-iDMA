@@ -6,7 +6,7 @@
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 // - Tobias Senti <tsenti@ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 
 /// Implementing the TileLink read task in the iDMA transport layer.
 module idma_tilelink_read #(
@@ -209,7 +209,20 @@ module idma_tilelink_read #(
     //--------------------------------------
     // State
     //--------------------------------------
-    `FF(first_r_q,     first_r_d,     '1, clk_i, rst_ni)
-    `FF(counter_r_q, counter_r_d,     '0, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            first_r_q <= '1;
+        end else begin
+            first_r_q <= first_r_d;
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            counter_r_q <= '0;
+        end else begin
+            counter_r_q <= counter_r_d;
+        end
+    end
 
 endmodule

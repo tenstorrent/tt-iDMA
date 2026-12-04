@@ -9,3 +9,6 @@ waive --rule=package-filename --location="src/frontend/inst64/idma_inst64_opcode
 
 # IDMA_DV / IDMA_ND_DV are the exported verification API; renaming breaks downstream
 waive --rule=interface-name-style --location="test/idma_intf.sv"
+
+# Verible cannot lex a line continuation inside a macro's formal argument list; the names are exported
+waive --rule=line-length --regex="define IDMA_TYPEDEF_FULL_ACCUM_(EXT_)?(DATA_CONV_)?REQ_T" --location="src/include/idma/typedef.svh"

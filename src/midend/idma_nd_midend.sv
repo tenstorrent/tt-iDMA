@@ -5,7 +5,7 @@
 // Authors:
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 `include "idma/guard.svh"
 
 /// ND midend for the iDMA. This module takes an n-dimensional transfer and splits it into
@@ -255,11 +255,18 @@ module idma_nd_midend #(
     //--------------------------------------
     // State
     //--------------------------------------
-    `FFL(stride_sel_q, stride_sel_d, nd_req_valid_i, NumDim - 'd1, clk_i, rst_ni)
-    `FFL(src_addr_q,   src_addr_d,   nd_req_valid_i, '0,           clk_i, rst_ni)
-    `FFL(dst_addr_q,   dst_addr_d,   nd_req_valid_i, '0,           clk_i, rst_ni)
-    `FFL(scale_addr_q, scale_addr_d, nd_req_valid_i, '0,           clk_i, rst_ni)
-    `FF (burst_sent_q, burst_sent_d,                 '0,           clk_i, rst_ni)
+    `OCAH_FFL(stride_sel_q, stride_sel_d, nd_req_valid_i, NumDim - 'd1, clk_i, rst_ni)
+    `OCAH_FFL(src_addr_q,   src_addr_d,   nd_req_valid_i, '0,           clk_i, rst_ni)
+    `OCAH_FFL(dst_addr_q,   dst_addr_d,   nd_req_valid_i, '0,           clk_i, rst_ni)
+    `OCAH_FFL(scale_addr_q, scale_addr_d, nd_req_valid_i, '0,           clk_i, rst_ni)
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            burst_sent_q <= '0;
+        end else begin
+            burst_sent_q <= burst_sent_d;
+        end
+    end
 
     //--------------------------------------
     // Assertions
@@ -307,6 +314,13 @@ module idma_nd_counter #(
     assign done_o = counter_q == limit_i;
 
     // state
-    `FF(counter_q, counter_d, 'd1, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            counter_q <= 'd1;
+        end else begin
+            counter_q <= counter_d;
+        end
+    end
+
 
 endmodule : idma_nd_counter

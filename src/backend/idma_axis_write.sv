@@ -153,9 +153,11 @@ module idma_axis_write #(
         // not used signal
         assign buffer_data_masked = '0;
         // simpler: direct connection
-        assign write_req_o.t      = aw_req_i.axis.t_chan;
-        assign write_req_o.t.data = buffer_out_i;
-        assign write_req_o.t.keep = dp_poison_i ? '0 : mask_out;
+        always_comb begin
+            write_req_o.t      = aw_req_i.axis.t_chan;
+            write_req_o.t.data = buffer_out_i;
+            write_req_o.t.keep = dp_poison_i ? '0 : mask_out;
+        end
     end
 
     // we are ready for the next transfer internally, once the w last signal is applied

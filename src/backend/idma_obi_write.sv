@@ -136,12 +136,13 @@ module idma_obi_write #(
         // always_comb process implements masking of invalid data
         always_comb begin : proc_mask
             // defaults
-            write_req_o.a.addr  = aw_req_i.obi.a_chan.addr;
-            write_req_o.a.aid   = aw_req_i.obi.a_chan.aid;
-            write_req_o.a.we    = 1'b1;
-            write_req_o.a.wdata = '0;
-            write_req_o.a.be    = '0;
-            buffer_data_masked  = '0;
+            write_req_o.a.addr       = aw_req_i.obi.a_chan.addr;
+            write_req_o.a.aid        = aw_req_i.obi.a_chan.aid;
+            write_req_o.a.we         = 1'b1;
+            write_req_o.a.wdata      = '0;
+            write_req_o.a.be         = '0;
+            write_req_o.a.a_optional = '0;
+            buffer_data_masked       = '0;
             // control the write to the bus apply data to the bus only if data should be written
             if (ready_to_write == 1'b1 & !dp_poison_i) begin
                 // assign data from buffers, mask non valid entries
@@ -157,14 +158,15 @@ module idma_obi_write #(
 
     end else begin : gen_direct_connect
         // assign meta data
-        assign write_req_o.a.addr  = aw_req_i.obi.a_chan.addr;
-        assign write_req_o.a.aid   = aw_req_i.obi.a_chan.aid;
-        assign write_req_o.a.we    = 1'b1;
+        assign write_req_o.a.addr       = aw_req_i.obi.a_chan.addr;
+        assign write_req_o.a.aid        = aw_req_i.obi.a_chan.aid;
+        assign write_req_o.a.we         = 1'b1;
         // not used signal
-        assign buffer_data_masked  = '0;
+        assign buffer_data_masked       = '0;
         // simpler: direct connection
-        assign write_req_o.a.wdata = buffer_out_i;
-        assign write_req_o.a.be    = dp_poison_i ? '0 : mask_out;
+        assign write_req_o.a.wdata      = buffer_out_i;
+        assign write_req_o.a.be         = dp_poison_i ? '0 : mask_out;
+        assign write_req_o.a.a_optional = '0;
     end
 
     // we are ready for the next transfer internally, once the w last signal is applied

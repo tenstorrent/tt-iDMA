@@ -5,7 +5,7 @@
 // Authors:
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 `include "common_cells/assertions.svh"
 `include "idma/typedef.svh"
 `include "idma/tracer_r_init_rw_axi_rw_obi.svh"
@@ -362,7 +362,7 @@ module idma_inst64_top #(
         end
 
         if (EnableTcdmObi) begin : gen_tcdm_obi_port
-            `FF(obi_we_q[c], obi_we_d[c], '0, clk_i, rst_ni)
+            `OCAH_FF(obi_we_q[c], obi_we_d[c], '0, clk_i, rst_ni)
             always_comb begin : gen_obi_rw_arbitration
                 if (obi_write_req[c].req) begin
                     obi_we_d[c] = '1;
@@ -903,7 +903,7 @@ module idma_inst64_top #(
     //--------------------------------------
     // State
     //--------------------------------------
-    `FF(idma_fe_req_q, idma_fe_req_d, '0)
+    `OCAH_FF(idma_fe_req_q, idma_fe_req_d, '0, clk_i, rst_ni)
 
     // DMOPC persists across transfers until the next DMOPC; reset is a plain copy
     assign idma_fe_dmopc  = acc_req_valid_i & acc_req_ready_o &
@@ -911,9 +911,9 @@ module idma_inst64_top #(
     assign idma_fe_setter = idma_inst64_compute_pkg::opc_is_setter(
                                 acc_req_i.data_arga[idma_inst64_compute_pkg::Rs1OpcByteLsb +:
                                                     idma_inst64_compute_pkg::Rs1OpcByteWidth]);
-    `FFL(idma_fe_compute_q,
+    `OCAH_FFL(idma_fe_compute_q,
          idma_inst64_compute_pkg::opc_decode(acc_req_i.data_arga, acc_req_i.data_argb),
-         idma_fe_dmopc & ~idma_fe_setter, '0)
+         idma_fe_dmopc & ~idma_fe_setter, '0, clk_i, rst_ni)
 
     // DMCPY refuses an unelaborated op and an illegal MX copy (snitch.md lists the cases)
     logic idma_fe_mx_twod, idma_fe_op_bad, idma_fe_mx_bad, idma_fe_mx_port_obi;
@@ -984,7 +984,8 @@ module idma_inst64_top #(
         logic   fe_push;
         tf_id_t inflight_q;
         assign fe_push = idma_fe_req_valid[c] & idma_fe_req_ready[c];
-        `FF(inflight_q, inflight_q + tf_id_t'(fe_push) - tf_id_t'(retire_id[c]), '0)
+        `OCAH_FF(inflight_q, inflight_q + tf_id_t'(fe_push) - tf_id_t'(retire_id[c]), '0,
+                 clk_i, rst_ni)
         // the guard skips the id wraparound window
         `OCAH_PULP_ASSERT(TfIdMatchesInflight, (next_id[c] > completed_id[c]) |->
                 (next_id[c] - completed_id[c] - tf_id_t'(1) == inflight_q), clk_i, !rst_ni)

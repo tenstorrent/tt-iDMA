@@ -6,7 +6,7 @@
 // - Samuel Riedel <sriedel@iis.ee.ethz.ch>
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 
 /// Splits DMA transactions along a given region boundaries
 module idma_mp_split_midend #(
@@ -89,7 +89,13 @@ module idma_mp_split_midend #(
       idma_rsp_valid_o = 1'b1;
     end
   end
-  `FF(num_trans_q, num_trans_d, '0, clk_i, rst_ni)
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      num_trans_q <= '0;
+    end else begin
+      num_trans_q <= num_trans_d;
+    end
+  end
 
   // Split requests
   always_comb begin : proc_
@@ -105,8 +111,21 @@ module idma_mp_split_midend #(
   state_t state_d, state_q;
   idma_req_t req_d, req_q;
 
-  `FF(state_q, state_d, Idle, clk_i, rst_ni)
-  `FF(req_q, req_d, '0, clk_i, rst_ni)
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      state_q <= Idle;
+    end else begin
+      state_q <= state_d;
+    end
+  end
+
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      req_q <= '0;
+    end else begin
+      req_q <= req_d;
+    end
+  end
 
   always_comb begin : proc_splitting
     // defaults

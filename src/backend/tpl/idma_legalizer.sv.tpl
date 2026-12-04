@@ -6,7 +6,7 @@
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 // - Tobias Senti <tsenti@ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 `include "common_cells/assertions.svh"
 `include "idma/guard.svh"
 
@@ -615,12 +615,12 @@ w_num_bytes_to_pb = w_page_num_bytes_to_pb;
         // Legalize read transaction
         //--------------------------------------
         // more bytes remaining than we can read
-        if (r_tf_q.length > r_num_bytes_possible) begin
+        if (r_tf_q.length > $bits(r_tf_q.length)'(r_num_bytes_possible)) begin
             r_num_bytes = r_num_bytes_possible;
             // calculate remainder
-            r_tf_d.length = r_tf_q.length - r_num_bytes_possible;
+            r_tf_d.length = r_tf_q.length - $bits(r_tf_q.length)'(r_num_bytes_possible);
             // next address
-            r_tf_d.addr = r_tf_q.addr + r_num_bytes;
+            r_tf_d.addr = r_tf_q.addr + $bits(r_tf_q.addr)'(r_num_bytes);
 
         // remaining bytes fit in one burst
         end else begin
@@ -634,12 +634,12 @@ w_num_bytes_to_pb = w_page_num_bytes_to_pb;
         // Legalize write transaction
         //--------------------------------------
         // more bytes remaining than we can write
-        if (w_tf_q.length > w_num_bytes_possible) begin
+        if (w_tf_q.length > $bits(w_tf_q.length)'(w_num_bytes_possible)) begin
             w_num_bytes = w_num_bytes_possible;
             // calculate remainder
-            w_tf_d.length = w_tf_q.length - w_num_bytes_possible;
+            w_tf_d.length = w_tf_q.length - $bits(w_tf_q.length)'(w_num_bytes_possible);
             // next address
-            w_tf_d.addr = w_tf_q.addr + w_num_bytes;
+            w_tf_d.addr = w_tf_q.addr + $bits(w_tf_q.addr)'(w_num_bytes);
 
         // remaining bytes fit in one burst
         end else begin
@@ -777,12 +777,12 @@ ${database[protocol]['legalizer_read_meta_channel']}
         shift:        opt_tf_q.read_shift,
         decouple_aw:  opt_tf_q.decouple_aw,
 % if compute_eligible:
-        is_single:    r_num_bytes <= StrbWidth,
+        is_single:    r_num_bytes <= page_len_t'(StrbWidth),
         mx:           EnableCompute ? idma_pkg::mx_tag(ComputeOps, opt_tf_q.compute,
                                                        mx_r_q.on & mx_r_q.scl,
                                                        mx_r_q.half & r_done, r_done) : '0
 % else:
-        is_single:    r_num_bytes <= StrbWidth
+        is_single:    r_num_bytes <= page_len_t'(StrbWidth)
 % endif
     };
 
@@ -938,7 +938,7 @@ ${database[protocol]['legalizer_write_data_path']}
             .data_o  ( mx_wq_head  ),
             .pop_i   ( mx_wq_pop   )
         );
-        `FF(opt_w_q, opt_w_d, '0, clk_i, rst_ni)
+        `OCAH_FF(opt_w_q, opt_w_d, '0, clk_i, rst_ni)
     end else begin : gen_no_mx_wq
         assign mx_wq_full  = 1'b1;
         assign mx_wq_empty = 1'b1;
@@ -955,12 +955,36 @@ ${database[protocol]['legalizer_write_data_path']}
     //--------------------------------------
     // State
     //--------------------------------------
-    `FF (opt_tf_q, opt_tf_d,           '0, clk_i, rst_ni)
-    `FFL(r_tf_q,   r_tf_d,   r_tf_ena, '0, clk_i, rst_ni)
-    `FFL(w_tf_q,   w_tf_d,   w_tf_ena, '0, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            opt_tf_q <= '0;
+        end else begin
+            opt_tf_q <= opt_tf_d;
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            r_tf_q <= '0;
+        end else begin
+            if (r_tf_ena) begin
+                r_tf_q <= r_tf_d;
+            end
+        end
+    end
+
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            w_tf_q <= '0;
+        end else begin
+            if (w_tf_ena) begin
+                w_tf_q <= w_tf_d;
+            end
+        end
+    end
 % if compute_eligible:
-    `FFL(mx_r_q,   mx_r_d,   r_tf_ena, '0, clk_i, rst_ni)
-    `FFL(mx_w_q,   mx_w_d,   w_tf_ena, '0, clk_i, rst_ni)
+    `OCAH_FFL(mx_r_q,   mx_r_d,   r_tf_ena, '0, clk_i, rst_ni)
+    `OCAH_FFL(mx_w_q,   mx_w_d,   w_tf_ena, '0, clk_i, rst_ni)
 % endif
 
 

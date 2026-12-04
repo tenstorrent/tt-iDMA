@@ -5,7 +5,7 @@
 // Authors:
 // - Thomas Benz <tbenz@iis.ee.ethz.ch>
 
-`include "common_cells/registers.svh"
+`include "ocah_registers.svh"
 `include "axi/typedef.svh"
 
 /// Couples the `R` to the `AW` channel by keeping writes back until the corresponding
@@ -183,8 +183,15 @@ module idma_channel_coupler #(
     assign busy_o = aw_valid;
 
     // state
-    `FF(aw_to_send_q, aw_to_send_d, '0, clk_i, rst_ni)
-    `FF(aw_stall_q, aw_stall_d, '0, clk_i, rst_ni)
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            aw_to_send_q <= '0;
+            aw_stall_q   <= 1'b0;
+        end else begin
+            aw_to_send_q <= aw_to_send_d;
+            aw_stall_q   <= aw_stall_d;
+        end
+    end
 
 
 endmodule

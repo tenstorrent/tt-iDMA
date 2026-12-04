@@ -25,6 +25,8 @@ module idma_backend_${name_uniqueifier} #(
     /// - '2': minimal possible configuration
     /// - '3': efficiently handle misaligned transfers (recommended)
     parameter int unsigned BufferDepth      = 32'd2,
+    /// Use a non-passthrough FIFO in dataflow element
+    parameter bit NotPassthroughDataflowElement = 1'b0,
     /// With of a transfer: max transfer size is `2**TFLenWidth` bytes
     parameter int unsigned TFLenWidth       = 32'd24,
     /// The depth of the memory system the backend is attached to
@@ -695,7 +697,7 @@ _rsp_t ${mh_format['aw'][protocol]}${protocol}_write_rsp_i,
     end else if (ErrorCap == idma_pkg::NO_ERROR_HANDLING) begin : gen_no_error_handler
         // bypass the signals, assign their neutral values
         assign idma_rsp.error     = 1'b0;
-        assign idma_rsp.pld       = 1'b0;
+        assign idma_rsp.pld       = '0;
         assign idma_rsp.last      = w_super_last;
         assign rsp_valid          = w_dp_rsp_valid & w_last_burst;
         assign eh_req_ready_o     = 1'b0;
@@ -863,6 +865,7 @@ _rsp_t ${mh_format['aw'][protocol]}${protocol}_write_rsp_i,
         .NumAxInFlight               ( NumAxInFlight               ),
         .DataWidth                   ( DataWidth                   ),
         .BufferDepth                 ( DfeDepth                    ),
+        .NotPassthroughFifo          ( NotPassthroughDataflowElement ),
         .MaskInvalidData             ( MaskInvalidData             ),
 % if compute_eligible:
         .EnableCompute               ( EnableCompute               ),
@@ -1020,7 +1023,7 @@ w_req.decouple_aw || (w_req.w_dp_req.dst_protocol inside {\
             .aw_req_i         (\
 % if one_write_port:
  w_req.aw_req                ),
-% else:           
+% else:
  w_meta_req_tagged           ),
 % endif
             .aw_valid_i       ( w_valid                     ),
@@ -1044,12 +1047,12 @@ w_req.decouple_aw || (w_req.w_dp_req.dst_protocol inside {\
     % if compute_eligible:
         // combined aw+w read-meta buffer; deepened for the compute engine tile read-ahead (cf. i_w_dp_req)
         cc_stream_fifo_optimal_wrap #(
-            .Depth        ( EnableCompute ? NumAxInFlight + ComputeFifoDepth : 32'd2 ),
+            .Depth        ( EnableCompute ? NumAxInFlight + ComputeFifoDepth : NumAxInFlight ),
     % else:
         // Atleast one write protocol uses combined aw and w -> Need to buffer read meta requests
         // As a write could depend on up to two reads
         cc_stream_fifo_optimal_wrap #(
-            .Depth        ( 2                    ),
+            .Depth        ( NumAxInFlight        ),
     % endif
             .data_t       (\
     % if one_write_port:
