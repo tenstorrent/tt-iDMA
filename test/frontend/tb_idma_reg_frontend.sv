@@ -45,28 +45,28 @@ module tb_idma_reg_frontend import idma_pkg::*; import apb_test::apb_driver; #(
   // watchdog: a next_id read outstanding this long is a hang
   localparam int unsigned DeadlockCycles = 32'd2000;
 
-  // register map (idma_reg32_3d_addrmap_pkg): base + per-stream stride 0x4
+  // register map (idma_reg32_3d_addrmap_pkg): next_id stride 0x8, done_id stride 0x4
   localparam logic [31:0] RegConf     = 32'h0000_0000;
   localparam logic [31:0] RegStatus0  = 32'h0000_0004;
-  localparam logic [31:0] RegNextId0  = 32'h0000_0044;
-  localparam logic [31:0] RegDoneId0  = 32'h0000_0084;
-  localparam logic [31:0] RegDstAddr  = 32'h0000_00D0;
-  localparam logic [31:0] RegSrcAddr  = 32'h0000_00D4;
-  localparam logic [31:0] RegLength   = 32'h0000_00D8;
-  localparam logic [31:0] RegDim0Dst  = 32'h0000_00E0;
-  localparam logic [31:0] RegDim0Src  = 32'h0000_00E4;
-  localparam logic [31:0] RegDim0Reps = 32'h0000_00E8;
-  localparam logic [31:0] RegDim1Dst  = 32'h0000_00EC;
-  localparam logic [31:0] RegDim1Src  = 32'h0000_00F0;
-  localparam logic [31:0] RegDim1Reps = 32'h0000_00F4;
-  localparam logic [31:0] RegCompute  = 32'h0000_00F8;
-  localparam logic [31:0] RegMxCfg    = 32'h0000_00FC;
-  localparam logic [31:0] RegScale    = 32'h0000_0100;
-  localparam logic [31:0] RegSStride0 = 32'h0000_0104;
-  localparam logic [31:0] RegSStride1 = 32'h0000_0108;
+  localparam logic [31:0] RegNextId0  = 32'h48;
+  localparam logic [31:0] RegDoneId0  = 32'hC8;
+  localparam logic [31:0] RegDstAddr  = 32'h108;
+  localparam logic [31:0] RegSrcAddr  = 32'h10C;
+  localparam logic [31:0] RegLength   = 32'h110;
+  localparam logic [31:0] RegDim0Dst  = 32'h120;
+  localparam logic [31:0] RegDim0Src  = 32'h124;
+  localparam logic [31:0] RegDim0Reps = 32'h128;
+  localparam logic [31:0] RegDim1Dst  = 32'h12C;
+  localparam logic [31:0] RegDim1Src  = 32'h130;
+  localparam logic [31:0] RegDim1Reps = 32'h134;
+  localparam logic [31:0] RegCompute  = 32'h138;
+  localparam logic [31:0] RegMxCfg    = 32'h13C;
+  localparam logic [31:0] RegScale    = 32'h140;
+  localparam logic [31:0] RegSStride0 = 32'h144;
+  localparam logic [31:0] RegSStride1 = 32'h148;
 
   function automatic logic [31:0] reg_next_id(input int unsigned s);
-    return RegNextId0 + 32'(s) * 32'h4;
+    return RegNextId0 + 32'(s) * 32'h8;
   endfunction
   function automatic logic [31:0] reg_done_id(input int unsigned s);
     return RegDoneId0 + 32'(s) * 32'h4;
@@ -361,6 +361,15 @@ module tb_idma_reg_frontend import idma_pkg::*; import apb_test::apb_driver; #(
     if (!rst_n) launch_accept_count <= 0;
     else if (backend_cb.issue) launch_accept_count <= launch_accept_count + 1;
   end
+
+  int unsigned next_id_read_at_accept_count;
+  int unsigned race_hits_before;
+  always @(posedge clk) begin
+    if (rst_n && issue && apb_req[0].psel && apb_req[0].penable && !apb_req[0].pwrite &&
+        apb_req[0].paddr[CfgAddrWidth-1:0] == CfgAddrWidth'(reg_next_id(0)))
+      next_id_read_at_accept_count <= next_id_read_at_accept_count + 1;
+  end
+  initial next_id_read_at_accept_count = 0;
 
   // Test 6 case: conf, compute, mx_cfg, scale plane, dim0 reps, dim0/1 scale, dst and src strides
   typedef struct {
@@ -890,6 +899,7 @@ module tb_idma_reg_frontend import idma_pkg::*; import apb_test::apb_driver; #(
     // the pending launch is accepted in the cycle of the read strobe
     // ------------------------------------------------------------------
     $display("\n--- Test 7: next_id read racing the accept of a pending launch ---");
+    race_hits_before = next_id_read_at_accept_count;
     for (int unsigned release_delay = 0; release_delay < 8; release_delay++) begin
       logic [31:0] pending_launch_id, racing_read_id;
       int unsigned pending_launch_cyc, racing_read_cyc;
@@ -922,6 +932,8 @@ module tb_idma_reg_frontend import idma_pkg::*; import apb_test::apb_driver; #(
       poll_done(captured_q.size() == 2 ? racing_read_id : pending_launch_id);
       prev_id = captured_q.size() == 2 ? racing_read_id : pending_launch_id;
     end
+    check_eq(next_id_read_at_accept_count > race_hits_before, 1'b1,
+             "Test7: some delay put the next_id read in the accept cycle");
 
     // ------------------------------------------------------------------
     // Summary
