@@ -886,6 +886,44 @@ module tb_idma_reg_frontend import idma_pkg::*; import apb_test::apb_driver; #(
     end
 
     // ------------------------------------------------------------------
+    // Test 7: a next_id read while a launch is pending starts nothing, even when
+    // the pending launch is accepted in the cycle of the read strobe
+    // ------------------------------------------------------------------
+    $display("\n--- Test 7: next_id read racing the accept of a pending launch ---");
+    for (int unsigned release_delay = 0; release_delay < 8; release_delay++) begin
+      logic [31:0] pending_launch_id, racing_read_id;
+      int unsigned pending_launch_cyc, racing_read_cyc;
+      int unsigned captured_before_race;
+      backend_auto_retire = 1'b0;
+      set_req_ready(1'b0);
+      captured_q.delete();
+      program_transfer(32'h5000_0000, 32'h6000_0000, 32'h0000_0040);
+      launch(pending_launch_id, pending_launch_cyc);
+      captured_before_race = captured_q.size();
+      fork
+        launch(racing_read_id, racing_read_cyc);
+        begin
+          repeat (release_delay) @(backend_cb);
+          set_req_ready(1'b1);
+        end
+      join
+      repeat (8) @(backend_cb);
+      check_eq(captured_before_race, 32'd0,
+               $sformatf("Test7 delay %0d: pending launch held until release", release_delay));
+      if (racing_read_id == pending_launch_id)
+        check_eq(captured_q.size(), 32'd1,
+                 $sformatf("Test7 delay %0d: read returning the pending id starts no transfer",
+                           release_delay));
+      else
+        check_eq(captured_q.size(), 32'd2,
+                 $sformatf("Test7 delay %0d: read returning a new id starts that transfer",
+                           release_delay));
+      backend_auto_retire = 1'b1;
+      poll_done(captured_q.size() == 2 ? racing_read_id : pending_launch_id);
+      prev_id = captured_q.size() == 2 ? racing_read_id : pending_launch_id;
+    end
+
+    // ------------------------------------------------------------------
     // Summary
     // ------------------------------------------------------------------
     repeat (5) @(negedge clk);
