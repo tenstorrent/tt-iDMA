@@ -35,7 +35,7 @@ A thin wrapper (`src/frontend/reg/tpl/idma_reg.sv.tpl`, rendered by MARIO for th
 4. **Poll `done_id[stream]`**: Wait until `done_id >= next_id` to confirm completion
 
 :::caution[Side-effect read]
-Reading the `next_id` register has a side effect - it atomically samples the configured transfer parameters and launches the transfer. In the RDL this field is marked `rd_swacc`, so the read strobe latches the launch. This is non-standard register behavior; ensure your driver reads `next_id` exactly once per transfer.
+Reading the `next_id` register has a side effect - it atomically samples the configured transfer parameters and launches the transfer. In the RDL this field is marked `rd_swacc`, so the read strobe latches the launch. This is non-standard register behavior; ensure your driver reads `next_id` exactly once per transfer. A read while an earlier launch on the same port is still waiting for the backend launches nothing and returns the ID of that waiting launch; read `next_id` again once it has been accepted.
 :::
 
 ## Register Map
